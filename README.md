@@ -6,7 +6,10 @@ Application de notes manuscrites pour tablette, installable depuis Chrome et uti
 - Gestes : gribouiller pour effacer, double tap pour changer d'outil, tenir la pointe pour une forme nette.
 - Entourer une zone l'envoie à Claude, ou pose un repère sans réseau.
 
-Les notes restent sur l'appareil : ce dépôt ne contient que le code.
+- Scanner : photo redressée, blanchie et assemblée en PDF.
+- Copie automatique, si elle est activée, vers un dépôt GitHub privé séparé, où Claude lit `a-ranger.json` et écrit `rangement.json`.
+
+Ce dépôt ne contient que le code, jamais les notes.
 
 ## Modifier
 

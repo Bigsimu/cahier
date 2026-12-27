@@ -40,7 +40,7 @@ body.plie:not(.ouvre) #onglet{display:flex}
 #onglet svg{width:21px;height:21px}#onglet i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #ffffffb0}
 .o{width:46px;display:grid;place-items:center}
 .o[aria-pressed=true]{background:#fff;color:#06170f}
-#o-claude{color:#ffb39a}#o-claude[aria-pressed=true]{background:var(--cl);color:#fff}
+#o-claude svg{width:27px;height:27px}
 .c{width:38px;display:grid;place-items:center}
 .c i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1.5px #ffffff80}
 .c[aria-pressed=true] i{box-shadow:0 0 0 2px var(--barre),0 0 0 5px #fff}
@@ -64,7 +64,7 @@ body.plie:not(.ouvre) #onglet{display:flex}
       <button class="o" id="o-fluo" aria-label="Surligneur" title="Surligneur"><svg viewBox="0 0 24 24"><path d="M9 14l7-10 5 4-8 9z"/><path d="M9 14l-3 4 4 1 3-2M3 21h9"/></svg></button>
       <button class="o" id="o-gomme" aria-label="Gomme" title="Gomme"><svg viewBox="0 0 24 24"><path d="M8 20l-5-5L14 4l7 7-9 9z"/><path d="M8.500 9.500l7 7M8 20h13"/></svg></button>
       <button class="o" id="o-lasso" aria-label="Sélection" title="Sélection"><svg viewBox="0 0 24 24"><path stroke-dasharray="3 3" d="M12 4c5 0 9 2.500 9 6s-4 6-9 6-9-2.500-9-6 4-6 9-6z"/><path d="M7 15c-1 3 1 5 3 5"/></svg></button>
-      <button class="o" id="o-claude" aria-label="Entourer pour Claude" title="Entourer pour Claude"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.500v.1"/></svg></button>
+      <button class="o" id="o-claude" aria-label="Entourer pour Claude" title="Entourer pour Claude"><svg viewBox="0 0 24 24"><path d="M12 2.800c5.400 0 9.700 3.600 9.700 8.200s-4.300 8.200-9.700 8.200c-1 0-2-.1-2.900-.4L4.300 21.500l.9-4.700C3.400 15.300 2.300 13.300 2.300 11c0-4.600 4.300-8.200 9.700-8.200z" fill="#e8552b" stroke="none"/><path d="M9.700 8.700a2.400 2.400 0 1 1 3.500 2.200c-.8.4-1.200.9-1.200 1.800M12 15.200v.1" stroke="#fff" stroke-width="2"/></svg></button>
     </div>
     <div class="g" id="g-coul"></div>
     <div class="g" id="g-ep"></div>
@@ -138,15 +138,27 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   .nt>button:first-child{display:block;width:100%;aspect-ratio:1/1.18;background:#fff;border-radius:4px;overflow:hidden;padding:0;box-shadow:0 5px 0 -2px #cfdcd5,0 10px 0 -5px #a9bfb4}
   .nt img{width:100%;display:block}
   .nt div{display:flex;align-items:flex-start;padding-top:14px}.nt div span{flex:1;cursor:pointer;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.nt .pt{margin-top:-8px}
-  #vide{max-width:52ch;color:#d5e6dd}
+  #vide{max-width:60ch;color:#d5e6dd}
+  #bib h2{font-size:18px;margin:0 0 14px}#bib h2:empty{display:none}
+  .nt .at{color:#ffb39a}
+  #plan{margin-top:38px;max-width:760px}#plan button{display:flex;gap:16px;width:100%;text-align:left;border-radius:0;border-bottom:1px solid #1c4735;padding:0 2px;align-items:center}#plan b{flex:1;font-weight:600}#plan span{color:#a8c9b8;font-size:15px}
+  #scan{position:absolute;inset:0;z-index:7;background:#04120b;color:#fff;display:flex;flex-direction:column}
+  #scan .v{flex:1;position:relative;touch-action:none;overflow:hidden}#scan canvas{touch-action:none}
+  #scan .r{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;align-items:center}#scan .r button{background:#164433;padding:0 16px;font-weight:600}#scan .r .p{background:var(--cl)}#scan .r span{flex:1;min-width:130px}
+  
   </style>
   <section id="bib" aria-label="Bibliothèque" hidden>
     <nav id="fil" aria-label="Emplacement"></nav>
     <div id="acts"></div>
     <div id="dos"></div>
+    <h2 id="nts-t"></h2>
     <div id="nts"></div>
+    <div id="plan"></div>
     <div id="vide"></div>
   </section>
+  <section id="scan" aria-label="Scanner" hidden><div class="v"><canvas id="sc"></canvas></div><div class="r"><span id="sc-t"></span><button id="sc-net" type="button">Rendu photo</button><button id="sc-non" type="button">Annuler</button><button id="sc-plus" type="button">Page suivante</button><button id="sc-ok" type="button" class="p">Terminer</button></div></section>
+  <input id="f-photo" type="file" accept="image/*" capture="environment" hidden>
+  <input id="f-img" type="file" accept="image/*" multiple hidden>
   <input id="f-pdf" type="file" accept="application/pdf,.pdf" multiple hidden>
   <input id="f-zip" type="file" accept="application/zip,.zip" hidden>
   <aside id="pann" hidden aria-label="Panneau">
@@ -167,7 +179,7 @@ const bor=(v,a,b)=>Math.max(a,Math.min(b,v));
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const bt=(x,c,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const R=Object.assign({outil:'stylo',c:0,e:1,fc:0,fe:1,dt:'gomme',btn:'gomme',grib:true,forme:true,doigt:false,cours:false,modele:'default',plie:true,plein:!window.claude?.use&&matchMedia('(pointer:coarse)').matches},ls.get('cahier.reglages',{}));
+const R=Object.assign({outil:'stylo',c:0,e:1,fc:0,fe:1,dt:'gomme',btn:'gomme',grib:true,forme:true,doigt:false,cours:false,modele:'default',tri:true,plie:true,plein:!window.claude?.use&&matchMedia('(pointer:coarse)').matches},ls.get('cahier.reglages',{}));
 if(R.outil==='claude'||R.outil==='lasso')R.outil='stylo';
 const garde=()=>ls.set('cahier.reglages',R);
 const COUL=[['#16131f','Noir'],['#1746c7','Bleu'],['#c9201f','Rouge'],['#0b7a3b','Vert'],['#8a2fb8','Violet']];
@@ -224,19 +236,19 @@ const loc=async(m,f)=>{const b=await idb;if(!b)return null;return new Promise(r=
 const lmet=(k,v)=>loc('readwrite',s=>s.put(v,k)),llit=k=>loc('readonly',s=>s.get(k)),ltout=k=>loc('readonly',s=>s.getAll(IDBKeyRange.bound(k,k+'\uffff')));
 const cahiers=new Map(),pages=new Map(),dossiers=new Map(),fichiers=new Map();
 let cah=null,vue=[],db=null,dbDit=false,pret=false;
-const neufC=t=>({id:uid(),titre:t,dossier:null,fond:'blanc',pages:[],v:{},fp:{},sup:[],cree:Date.now(),maj:0,sale:false,lu:true});
+const neufC=t=>({id:uid(),titre:t,dossier:null,fond:'blanc',pages:[],v:{},fp:{},sup:[],etq:{},dates:{},tri:{},nt:{},auto:false,ta:false,cree:Date.now(),maj:0,sale:false,lu:true});
 const neufP=()=>({id:uid(),T:[],d:'',pins:[],maj:0,sale:false,lu:true});
-const formeC=c=>{c.fp??={};c.sup??=[];c.v??={};c.dossier??=null;return c};
+const formeC=c=>{c.etq??={};c.dates??={};c.tri??={};c.nt??={};c.auto??=false;c.ta??=false;c.fp??={};c.sup??=[];c.v??={};c.dossier??=null;return c};
 const docD=d=>({id:d.id,nom:d.nom,parent:d.parent||null,maj:d.maj,...(d.suppr?{suppr:true}:{})});
-const docC=c=>({id:c.id,titre:c.titre,dossier:c.dossier||null,fond:c.fond,pages:c.pages,v:c.v,fp:c.fp,sup:c.sup,cree:c.cree,maj:c.maj,...(c.suppr?{suppr:true}:{})});
+const docC=c=>({id:c.id,titre:c.titre,dossier:c.dossier||null,fond:c.fond,pages:c.pages,v:c.v,fp:c.fp,sup:c.sup,etq:c.etq,dates:c.dates,tri:c.tri,nt:c.nt,auto:!!c.auto,ta:!!c.ta,...(c.scan?{scan:true}:{}),...(c.doute?{doute:c.doute}:{}),cree:c.cree,maj:c.maj,...(c.suppr?{suppr:true}:{})});
 const docP=p=>({id:p.id,d:p.sale||p.T?p.d=code(T(p)):p.d,pins:p.pins,maj:p.maj});
 const etat=t=>{const e=$('etat');e.textContent=t;e.toggleAttribute('data-ok',/^(Enregistré|Écriture…|Envoi…|Sur la tablette|Réseau revenu)$/.test(t))};
 let tl=0,te=0,envoi=false;
-const programme=()=>{etat('Écriture…');clearTimeout(tl);tl=setTimeout(local,350);clearTimeout(te);te=setTimeout(envoyer,2600)};
+const programme=()=>{etat('Écriture…');clearTimeout(tl);tl=setTimeout(local,350);clearTimeout(te);te=setTimeout(envoyer,2600);planifie(90000)};
 function saliC(c){c.maj=Date.now();c.sale=true;cahiers.set(c.id,c);programme()}
 function saliD(d){d.maj=Date.now();d.sale=true;dossiers.set(d.id,d);programme()}
 function sali(p){
-  const n=Date.now();if(p){p.maj=n;p.sale=true;if(!cah.pages.includes(p.id)){cah.pages.push(p.id);pages.set(p.id,p)}cah.v[p.id]=n;if(vue[vue.length-1]===p)vue.push(neufP())}
+  const n=Date.now();if(p){p.maj=n;p.sale=true;if(!cah.pages.includes(p.id)){cah.pages.push(p.id);pages.set(p.id,p)}cah.v[p.id]=n;cah.dates[p.id]??=n;cah.nt[p.id]=T(p).length;if(vue[vue.length-1]===p)vue.push(neufP())}
   cah.maj=n;cah.sale=true;cahiers.set(cah.id,cah);ls.set('cahier.ici',cah.id);
   programme();
 }
@@ -316,7 +328,8 @@ function joint(o,l){                             // réunit deux versions d'un c
   const loin=o.maj>l.maj;l.sup=[...new Set([...l.sup,...o.sup||[]])];Object.assign(l.fp,o.fp);
   if(loin&&!l.sale)l.pages=[...o.pages];else for(const id of o.pages||[])if(!l.pages.includes(id))l.pages.push(id);
   l.pages=l.pages.filter(id=>!l.sup.includes(id));for(const k in o.v||{})l.v[k]=Math.max(l.v[k]||0,o.v[k]);
-  if(loin){l.titre=o.titre;l.fond=o.fond;l.dossier=o.dossier||null;l.suppr=o.suppr;if(!l.sale)l.maj=o.maj}
+  for(const k of['etq','dates','tri','nt'])l[k]=loin?{...l[k],...o[k]}:{...o[k],...l[k]};
+  if(loin){l.auto=o.auto;l.ta=o.ta;l.scan=o.scan;l.doute=o.doute;l.titre=o.titre;l.fond=o.fond;l.dossier=o.dossier||null;l.suppr=o.suppr;if(!l.sale)l.maj=o.maj}
 }
 async function demarrer(){
   for(const d of await ltout('d:')||[])dossiers.set(d.id,{...d,lu:HORS});
@@ -325,7 +338,7 @@ async function demarrer(){
   const ici=cahiers.get(ls.get('cahier.ici',''));
   await ouvrir(ici&&!ici.suppr?ici:vivants()[0]||neufC('Première note'));
   if(ls.get('cahier.vue','bib')==='bib'||!cah.maj)bib();
-  if(HORS){dbDit=true;etat('Enregistré');majBib();return}
+  if(HORS){dbDit=true;etat('Enregistré');majBib();planifie(2000);trie();return}
   [db,assets]=await Promise.all([window.claude.use('db'),window.claude.use('assets')]);dbDit=true;
   if(!db){etat('Sur la tablette seulement');return}
   try{
@@ -424,16 +437,16 @@ async function importe(files){
     try{
       const pg=await lisPdf(f);
       if(ici!==null){ajoutePages(pg.map(q=>({pdf:q})),ici);der=cah}
-      else{const c=neufC(titrePdf(f.name));c.dossier=ou;for(const q of pg){const id=uid();c.pages.push(id);c.fp[id]=q}cahiers.set(c.id,c);saliC(c);await mini(c);der=c}
+      else{const c=neufC(titrePdf(f.name));c.dossier=ou;c.auto=!ou;if(f.scan){c.scan=true;c.ta=true}for(const q of pg){const id=uid();c.pages.push(id);c.fp[id]=q;c.dates[id]=Date.now()}cahiers.set(c.id,c);saliC(c);await mini(c);der=c}
     }catch(e){info('« '+f.name+' » n’a pas pu être importé'+(e?.message==='stockage'?' : stockage de la tablette refusé':e?.name==='PasswordException'?' : PDF protégé par mot de passe':''),null,null,6000);await new Promise(r=>setTimeout(r,1500))}
   }
-  if(der){info(l.length>1?l.length+' PDF importés':'PDF importé');if(ici===null){if(l.length===1){await ouvrir(der);montreNote()}else bib()}}
+  if(der){info(l.length>1?l.length+' PDF importés':'PDF importé');if(ici===null){if(l.length===1){await ouvrir(der);montreNote()}else bib()}trie()}
 }
 $('f-pdf').onchange=e=>{const l=[...e.target.files];e.target.value='';importe(l)};
 const pageVue=()=>idx(cam.y+A/cam.k/2);
 function ajoutePages(l,i){                        // l : [{pdf}|{}], après la page i
   const at=Math.min(i+1,vue.length-1);
-  l.forEach((o,j)=>{const p=neufP();if(o.pdf){p.pdf={f:o.pdf[0],n:o.pdf[1]};p.h=o.pdf[2];cah.fp[p.id]=o.pdf}pages.set(p.id,p);vue.splice(at+j,0,p);cah.pages.splice(at+j,0,p.id)});
+  l.forEach((o,j)=>{const p=neufP();cah.dates[p.id]=Date.now();if(o.pdf){p.pdf={f:o.pdf[0],n:o.pdf[1]};p.h=o.pdf[2];cah.fp[p.id]=o.pdf}pages.set(p.id,p);vue.splice(at+j,0,p);cah.pages.splice(at+j,0,p.id)});
   sali();cam.y=haut(at)-bandeau()/cam.k;borne();majBarre();finCam();
 }
 function retirePage(i){
@@ -800,8 +813,11 @@ function panneauMenu(){
   const choix=(k,o,n)=>{const s=el('select');s.id='r-'+k;s.ariaLabel=n;for(const[v0,t]of o){const q=el('option','',t);q.value=v0;s.append(q)}s.value=R[k];s.onchange=()=>{R[k]=s.value;garde()};return s};
   const enNote=$('bib').hidden;
   if(enNote){
-    corps.append(el('h3','','Page affichée'));const g1=el('div','rg');
-    g1.append(bt('Insérer une page blanche après','b',()=>{ajoutePages([{}],pageVue());ferme()}),bt('Insérer un PDF après','b',()=>{cible=pageVue();$('f-pdf').click()}),bt('Supprimer cette page','b',()=>{retirePage(pageVue());ferme()}));corps.append(g1);
+    const iv=pageVue(),pv=vue[iv],np=nomPage(cah,pv.id);corps.append(el('h3','','Page affichée'));
+    corps.append(el('p','att',(np||'Page '+(iv+1))+(cah.dates[pv.id]?', '+jour(cah.dates[pv.id]):'')));
+    if(cah.pages.includes(pv.id)){const q=champT(cah.etq[pv.id]||'','Repère dans le plan');q.id='repere';q.placeholder='Repère, par exemple II)A)1)';q.onchange=()=>{const t=q.value.trim();if(t)cah.etq[pv.id]=t;else delete cah.etq[pv.id];cah.tri[pv.id]=cah.nt[pv.id]||0;if(cah.ta&&D0(cah.dossier))cah.titre=titreAuto(cah);saliC(cah);titre()};corps.append(q)}
+    const g1=el('div','rg');g1.style.marginTop='10px';
+    g1.append(bt('Insérer une page blanche après','b',()=>{ajoutePages([{}],pageVue());ferme()}),bt('Insérer un PDF après','b',()=>{cible=pageVue();$('f-pdf').click()}),bt('Scanner une page après','b',()=>{const i=pageVue();ferme();scanne(i)}),bt('Supprimer cette page','b',()=>{retirePage(pageVue());ferme()}));corps.append(g1);
     corps.append(el('h3','','Cette note'));const g2=el('div','rg');g2.append(bt('Renommer ou déplacer','b',()=>panneauNote(cah)),bt(HORS?'Télécharger en PDF':'Exporter en PDF','b',()=>pdf()));if(HORS&&navigator.canShare)g2.append(bt('Envoyer le PDF au Drive','b',()=>pdf(true)));corps.append(g2);
   }
   corps.append(el('h3','','Au stylet'));
@@ -816,13 +832,20 @@ function panneauMenu(){
   const sf=el('select');sf.id='r-fond';sf.ariaLabel='Papier';for(const[a,b]of[['blanc','Blanc'],['carreaux','Petits carreaux'],['lignes','Lignes']]){const q=el('option','',b);q.value=a;sf.append(q)}sf.value=cah.fond;sf.onchange=()=>{cah.fond=sf.value;cache.clear();if(cah.maj)sali();redessine()};lig('Papier de cette note','',sf);
   lig('Modèle de Claude','Le plus capable réfléchit plus longtemps et consomme plus',choix('modele',[['default','Équilibré'],['complex','Le plus capable']],'Modèle'));
   const r=el('div','rg');r.style.marginTop='16px';r.append(bt(estPlein()?'Quitter le plein écran':'Passer en plein écran','b',()=>{if(document.fullscreenElement){R.plein=false;garde();document.exitFullscreen()}else{R.plein=true;garde();document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>info('Plein écran refusé par cette application'))}ferme()}));corps.append(r);
+  lig('Ranger mes notes automatiquement','Claude lit la matière, le chapitre et la partie du plan',inter('tri','Rangement automatique'));
+  if(!enNote){const gi=el('div','rg');gi.style.marginTop='12px';gi.append(bt('Scanner depuis la galerie','b',()=>{ferme();scanne(null,true)}));corps.append(gi)}
   if(HORS){
+    const dp=depot();corps.append(el('h3','','Copie automatique et rangement par Claude'));
+    corps.append(el('p','att',dp?(gEtat||(ls.get('cahier.copie',0)?'Dernière copie le '+new Date(ls.get('cahier.copie',0)).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.':'Première copie en cours.')):'Tes notes partent seules dans un dépôt GitHub privé, et Claude vient y lire les pages à ranger.'));
+    const rp=champT(dp?.repo||location.hostname.split('.')[0]+'/cahier-notes','Dépôt privé');rp.id='depot-nom';const je=el('input');je.type='password';je.id='depot-jeton';je.autocomplete='off';je.placeholder=dp?'Jeton enregistré sur cette tablette':'Jeton GitHub';je.ariaLabel='Jeton GitHub';je.style.marginTop='8px';corps.append(rp,je);
+    const gd=el('div','rg');gd.style.marginTop='10px';gd.append(bt(dp?'Remplacer le jeton':'Activer la copie','b',async()=>{const t=je.value.trim();if(!t){je.focus();return}ls.set('cahier.depot',{repo:rp.value.trim(),jeton:t});try{const q=await gh('');if(!q.private){ls.set('cahier.depot',null);info('Ce dépôt est public. Rends-le privé avant d’y copier tes notes.',null,null,6000);return}info('Copie activée');copie(true)}catch(e){ls.set('cahier.depot',dp);info(errG(e),null,null,6000)}}));
+    if(dp)gd.append(bt('Copier maintenant','b',()=>copie(true)),bt('Tout récupérer','b',recupere),bt('Arrêter','b',()=>{ls.set('cahier.depot',null);gEtat='';panneauMenu()}));corps.append(gd);
     corps.append(el('h3','','Claude dans l’application'));
     corps.append(el('p','att','Sans clé, « entourer » envoie la zone à l’appli Claude et utilise ton abonnement. Avec une clé API Anthropic, la réponse s’affiche ici, mais elle est facturée à part. La clé reste sur cette tablette.'));
     const k=el('input');k.type='password';k.id='cle-api';k.autocomplete='off';k.placeholder='Clé API (facultatif)';k.ariaLabel='Clé API';k.value=ls.get('cahier.cle','');k.onchange=()=>{ls.set('cahier.cle',k.value.trim());info(k.value.trim()?'Clé enregistrée sur cette tablette':'Clé effacée')};corps.append(k);
   }
   corps.append(el('h3','','Sauvegarde et transfert'));
-  const sv=ls.get('cahier.sauve',0);corps.append(el('p','att',(sv?'Dernière sauvegarde le '+new Date(sv).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'. ':'Aucune sauvegarde pour l’instant. ')+(HORS?'Tes notes sont sur cette tablette seulement : dépose ce fichier sur ton Drive une fois par semaine.':'Ce fichier contient dossiers, notes et PDF. Il s’ouvre dans l’application installée.')));
+  const sv=ls.get('cahier.sauve',0);corps.append(el('p','att',(sv?'Dernière sauvegarde le '+new Date(sv).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'. ':'Aucune sauvegarde pour l’instant. ')+(HORS?depot()?'La copie automatique est active, ce fichier est une sécurité de plus.':'Tes notes sont sur cette tablette seulement : dépose ce fichier sur ton Drive une fois par semaine.':'Ce fichier contient dossiers, notes et PDF. Il s’ouvre dans l’application installée.')));
   const g3=el('div','rg');g3.append(bt('Tout sauvegarder','b',sauve),bt('Reprendre une sauvegarde','b',()=>$('f-zip').click()));corps.append(g3);
   corps.append(el('h3','','Diagnostic du stylet'));const d=el('p','att');corps.append(d);
   const m=()=>{if(ouvert!=='menu')return;d.textContent=diag.type?`Stylet détecté. Pression ${diag.pmax>diag.pmin+.05?'variable ('+Math.round(diag.pmin*100)+' à '+Math.round(diag.pmax*100)+' %)':'constante'}. ${diag.hz?diag.hz+' points par seconde. ':''}Bouton ${diag.b?'reçu par la page':'pas encore vu'}.`:'Écris quelques lettres au stylet, le résultat s’affiche ici.';setTimeout(m,600)};m();
@@ -837,7 +860,7 @@ const chemin=id=>{const l=[];for(let d=D0(id);d&&l.length<20;d=D0(d.parent))l.un
 const compte=id=>notesD(id).length+sousD(id).reduce((n,d)=>n+compte(d.id),0);
 function titre(){$('cah-t').textContent=$('bib').hidden?cah.titre:'Mes cours';$('cah-d').textContent=$('bib').hidden?chemin(cah.dossier).map(d=>d.nom).join(' / ')||'Sans dossier':''}
 const montreNote=()=>{$('bib').hidden=true;document.body.classList.remove('bib');ls.set('cahier.vue','note');plis(!ls.get('cahier.plivu2',false));ls.set('cahier.plivu2',true);titre();majBarre();taille()};
-function bib(){if(cah?.maj&&$('bib').hidden)mini(cah).then(majBib);fermeSel();ferme();$('bib').hidden=false;document.body.classList.add('bib');ls.set('cahier.vue','bib');titre();majBib()}
+function bib(){if(cah?.maj&&$('bib').hidden)mini(cah).then(majBib);fermeSel();ferme();$('bib').hidden=false;document.body.classList.add('bib');ls.set('cahier.vue','bib');titre();majBib();trie();planifie(2500)}
 $('cah').onclick=()=>{if($('bib').hidden){ou=D0(cah.dossier)?.id||null;ls.set('cahier.dossier',ou);bib()}else if(cah.maj)montreNote()};
 async function mini(c){                           // aperçu de la première page
   try{const p=c===cah?vue[0]:await chercheP(c,c.pages[0]);if(!p||p.vide)return;const e=.36;await fondNet(p,e).catch(()=>{});const u=photo(p,[0,0,W,Math.min(hp(p),W*1.18)],e).toDataURL('image/webp',.75);if(c!==cah)fonds.delete(p.id);await lmet('m:'+c.id,u)}catch{}
@@ -845,17 +868,20 @@ async function mini(c){                           // aperçu de la première pag
 const va2=id=>{plein();ou=id;filtre='';ls.set('cahier.dossier',id);majBib();$('bib').scrollTop=0};
 const POINTS='<svg viewBox="0 0 24 24"><path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="3"/></svg>';
 const points=(n,f)=>{const b=bt('','pt',f);b.innerHTML=POINTS;b.ariaLabel='Actions pour '+n;return b};
+async function nouvelle(){plein();const n=neufC(titreDate());n.ta=true;n.dossier=ou;n.auto=!ou;await ouvrir(n);sali();ferme();montreNote()}
 function majBib(){
   if($('bib').hidden)return;if(ou&&!D0(ou))ou=null;titre();
   const f=$('fil');f.replaceChildren();[{id:null,nom:'Mes cours'},...chemin(ou)].forEach((d,i)=>{if(i)f.append(el('span','','/'));f.append(bt(d.nom,'',()=>va2(d.id)))});
   if(!$('cherche')){const i=el('input');i.type='text';i.id='cherche';i.placeholder='Chercher une note';i.ariaLabel='Chercher une note';i.oninput=()=>{filtre=i.value.trim();majBib()};
-    $('acts').append(bt('Nouvelle note','p',()=>panneauNote(null)),bt('Importer des PDF','',()=>{cible=null;$('f-pdf').click()}),bt('Nouveau dossier','',()=>panneauDossier(null)),i)}
+    $('acts').append(bt('Nouvelle note','p',nouvelle),bt('Scanner','',()=>scanne(null)),bt('Importer des PDF','',()=>{cible=null;$('f-pdf').click()}),bt('Nouveau dossier','',()=>panneauDossier(null)),i)}
   if($('cherche').value.trim()!==filtre)$('cherche').value=filtre;
   const cle=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=cle(filtre);
-  const ds=q?[...dossiers.values()].filter(d=>!d.suppr&&cle(d.nom).includes(q)).sort((a,b)=>tri(a.nom,b.nom)):sousD(ou),ns=q?vivants().filter(c=>cle(c.titre).includes(q)):notesD(ou);
+  const plan=q?[]:pagesD(ou),ds=q?[...dossiers.values()].filter(d=>!d.suppr&&cle(d.nom).includes(q)).sort((a,b)=>tri(a.nom,b.nom)):sousD(ou),ns=q?vivants().filter(c=>cle(c.titre).includes(q)):notesD(ou);
   $('dos').replaceChildren(...ds.map(d=>{const e=el('div','dos'),b=bt(d.nom,'',()=>va2(d.id)),n=compte(d.id);b.append(el('small','',q?chemin(d.parent).map(o=>o.nom).join(' / ')||'Mes cours':n?n+(n>1?' notes':' note'):'Vide'));e.append(b,points(d.nom,()=>panneauDossier(d)));return e}));
   $('nts').replaceChildren(...ns.map(c=>{const e=el('div','nt'),va=async()=>{plein();b.disabled=true;if(c!==cah)await ouvrir(c);montreNote()},b=bt('','',va),l=el('div'),t=el('span','',c.titre);t.onclick=va;b.ariaLabel='Ouvrir '+c.titre;llit('m:'+c.id).then(u=>{if(u){const i=new Image();i.alt='';i.src=u;b.append(i)}});
-    t.append(el('small','',q?chemin(c.dossier).map(o=>o.nom).join(' / ')||'Sans dossier':new Date(c.maj).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+(c.pages.length>1?', '+c.pages.length+' pages':'')));l.append(t,points(c.titre,()=>panneauNote(c)));e.append(b,l);return e}));
+    t.append(el('small','',q?chemin(c.dossier).map(o=>o.nom).join(' / ')||'Sans dossier':datesC(c)+(c.pages.length>1?', '+c.pages.length+' pages':'')));if(!q&&!D0(c.dossier)&&c.auto)t.append(el('small','at',c.doute&&!aTrier(c).length?'Claude hésite : '+c.doute:aTrier(c).length?'Rangement en attente':'Écris la matière en haut'));l.append(t,points(c.titre,()=>panneauNote(c)));e.append(b,l);return e}));
+  $('nts-t').textContent=!ou&&!q&&ns.length?ns.some(c=>c.auto)?'À ranger':'Sans dossier':plan.length&&ns.length?'Notes':'';
+  $('plan').replaceChildren(...(plan.length&&ou?[el('h2','','Pages dans l’ordre du plan'),...plan.map(o=>{const b=bt('','',async()=>{plein();if(o.c!==cah)await ouvrir(o.c);montreNote();cam.y=haut(o.i)-bandeau()/cam.k;borne();finCam()});b.append(el('b','',nomme(ou,o)),el('span','',jour(o.date)));return b})]:[]));
   const z=$('vide');z.replaceChildren();
   if(!ds.length&&!ns.length){
     if(q)z.append(el('p','','Aucune note ni dossier à ce nom.'));
@@ -870,12 +896,14 @@ function choixD(val,sauf){                        // menu déroulant de l'arbore
 }
 const champT=(v0,n)=>{const i=el('input');i.type='text';i.id='nom';i.value=v0;i.ariaLabel=n;return i};
 function panneauNote(c){
-  panneau('note',c?'Note':'Nouvelle note');const i=champT(c?c.titre:'Cours du '+new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),'Titre'),s=choixD(c?c.dossier:ou);
-  corps.append(el('h3','','Titre'),i,el('h3','','Dossier'),s);const r=el('div','rg');r.style.marginTop='18px';
-  const ok=async()=>{plein();const t=i.value.trim()||'Sans titre',d=s.value||null;if(c){c.titre=t;c.dossier=d;saliC(c);ferme();titre();majBib()}else{const n=neufC(t);n.dossier=d;await ouvrir(n);sali();ferme();montreNote()}};
-  i.onkeydown=e=>{if(e.key==='Enter')ok()};r.append(bt(c?'Enregistrer':'Créer et écrire','b p',ok));
-  if(c)r.append(bt('Supprimer la note','b',async()=>{c.suppr=true;saliC(c);if(c===cah)await ouvrir(vivants()[0]||neufC('Première note'));bib();info('« '+c.titre+' » supprimée','Annuler',()=>{delete c.suppr;saliC(c);majBib()},6000)}));
-  corps.append(r);if(!c)i.select();
+  panneau('note','Note');const i=champT(c.titre,'Titre'),d=choixD(c.dossier);
+  corps.append(el('h3','','Titre'),i,el('h3','','Dossier'),d);const g1=el('div','rg');g1.style.marginTop='18px';
+  const ok=()=>{const t=i.value.trim();if(t&&t!==c.titre){c.titre=t;c.ta=false}if((d.value||null)!==(D0(c.dossier)?.id||null)){c.dossier=d.value||null;c.auto=false;delete c.doute;if(c.ta)c.titre=titreAuto(c)}saliC(c);ferme();titre();majBib()};
+  i.onkeydown=e=>{if(e.key==='Enter')ok()};g1.append(bt('Enregistrer','b p',ok));
+  if(R.tri)g1.append(bt('Relire et ranger','b',()=>{c.auto=true;c.tri={};delete c.doute;saliC(c);ferme();majBib();info(moteur()==='partage'?depot()?'Claude la rangera à son prochain passage':'Active la copie GitHub dans les réglages pour ce rangement':'Claude relit la note…');trie()}));
+  g1.append(bt('Supprimer la note','b',async()=>{c.suppr=true;saliC(c);if(c===cah)await ouvrir(vivants()[0]||neufC('Première note'));bib();info('« '+c.titre+' » supprimée','Annuler',()=>{delete c.suppr;saliC(c);majBib()},6000)}));
+  corps.append(g1,el('h3','','Pages'));
+  c.pages.forEach((id,n)=>{const l=el('div','l');l.append(el('span','',nomPage(c,id)||'Page '+(n+1)),el('span','att',jour(c.dates[id]||c.cree)));corps.append(l)});
 }
 function panneauDossier(d){
   panneau('dossier',d?'Dossier':'Nouveau dossier');const i=champT(d?d.nom:'','Nom'),s=choixD(d?d.parent:ou,d?.id);
@@ -905,18 +933,216 @@ async function sauve(){
     ls.set('cahier.sauve',Date.now());info(manque?`Sauvegarde faite, ${manque} élément(s) absents de cet appareil`:'Sauvegarde faite',null,null,4000);if(ouvert==='menu')panneauMenu();
   }catch(e){echec(e)}
 }
+async function reprend(o,pdf){                    // réunit une sauvegarde avec ce qui est déjà là
+  let n=0;
+  for(const q of o.fichiers||[])if(!fichiers.has(q.id)){const u=await pdf(q.id);if(u){await lmet('f:'+q.id,u);const w={id:q.id,nom:q.nom,sale:true};fichiers.set(q.id,w);await lmet('x:'+q.id,w)}}
+  for(const d of o.dossiers||[]){const l=dossiers.get(d.id);if(!l||d.maj>l.maj)dossiers.set(d.id,{...d,sale:true,lu:true})}
+  for(const p of o.pages||[]){const l=pages.get(p.id)||await llit('p:'+p.id);if(!l||l.vide||p.maj>l.maj){await lmet('p:'+p.id,{...p,sale:true});pages.delete(p.id);n++}}
+  for(const c of o.cahiers||[]){const l=cahiers.get(c.id);if(l)joint(formeC(c),l);else cahiers.set(c.id,formeC({...c,lu:true}));cahiers.get(c.id).sale=true}
+  await local();const c=cahiers.get(cah.id)&&!cah.suppr?cah:vivants()[0];if(c)await ouvrir(c);bib();for(const q of vivants())if(!await llit('m:'+q.id))await mini(q);majBib();envoyer();
+  info(`Reprise faite : ${(o.cahiers||[]).length} notes, ${n} pages mises à jour`,null,null,5000);
+}
 $('f-zip').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;info('Reprise en cours…',null,null,60000);
   try{
-    if(!window.fflate)await script('lib/fflate.js');const b=new Uint8Array(await f.arrayBuffer()),Z=await new Promise((r,j)=>fflate.unzip(b,(x,d)=>x?j(x):r(d))),o=JSON.parse(new TextDecoder().decode(Z['cahier.json']));let n=0;
-    for(const q of o.fichiers||[]){const u=Z['pdf/'+q.id+'.pdf'];if(u&&!fichiers.has(q.id)){await lmet('f:'+q.id,u.slice().buffer);const w={id:q.id,nom:q.nom,sale:true};fichiers.set(q.id,w);await lmet('x:'+q.id,w)}}
-    for(const d of o.dossiers||[]){const l=dossiers.get(d.id);if(!l||d.maj>l.maj){dossiers.set(d.id,{...d,sale:true,lu:true})}}
-    for(const p of o.pages||[]){const l=pages.get(p.id)||await llit('p:'+p.id);if(!l||l.vide||p.maj>l.maj){await lmet('p:'+p.id,{...p,sale:true});pages.delete(p.id);n++}}
-    for(const c of o.cahiers||[]){const l=cahiers.get(c.id);if(l)joint(formeC(c),l);else cahiers.set(c.id,formeC({...c,lu:true}));cahiers.get(c.id).sale=true}
-    await local();const c=cahiers.get(cah.id)&&!cah.suppr?cah:vivants()[0];if(c)await ouvrir(c);bib();for(const q of vivants())if(!await llit('m:'+q.id))await mini(q);majBib();envoyer();
-    info(`Reprise faite : ${(o.cahiers||[]).length} notes, ${n} pages mises à jour`,null,null,5000);
+    if(!window.fflate)await script('lib/fflate.js');const b=new Uint8Array(await f.arrayBuffer()),Z=await new Promise((r,j)=>fflate.unzip(b,(x,d)=>x?j(x):r(d)));
+    await reprend(JSON.parse(new TextDecoder().decode(Z['cahier.json'])),id=>Z['pdf/'+id+'.pdf']?.slice().buffer);
   }catch(x){info('Ce fichier n’est pas une sauvegarde du cahier',null,null,4000)}
 };
+
+/* ---------- Plan, noms de pages et dates ---------- */
+const jour=(t,o)=>new Date(t).toLocaleDateString('fr-FR',o||{day:'numeric',month:'long'});
+const titreDate=()=>'Note du '+jour(Date.now())+', '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
+const codeD=id=>{const n=D0(id)?.nom;if(!n)return'';const t=n.split(' - ')[0].trim();return t};
+const datesC=c=>{const l=c.pages.map(i=>c.dates[i]).filter(Boolean),a=Math.min(...l,l.length?Infinity:c.cree),b=Math.max(...l,l.length?0:c.cree),k={day:'numeric',month:'short'},x=jour(a,k),y=jour(b,k);return x===y?x:x+' au '+y};
+const ROM={I:1,V:5,X:10};const rom=t=>[...t].reduce((n,c,i)=>n+(ROM[c]<(ROM[t[i+1]]||0)?-ROM[c]:ROM[c]),0);
+const clePos=p=>/^somm/i.test(p)?[-2]:/^intro/i.test(p)?[-1]:/^concl/i.test(p)?[999]:p.split('_')[0].split(')').filter(Boolean).map((t,i)=>{t=t.trim();return!i&&/^[IVX]+$/.test(t)?rom(t):/^\d+$/.test(t)?+t:(t.toLowerCase().charCodeAt(0)||0)-96});
+const cmpPos=(a,b)=>{const x=clePos(a),y=clePos(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]??-1)-(y[i]??-1);if(d)return d}return 0};
+function pagesD(id){                              // pages d'un dossier, avec leur rang dans chaque partie du plan
+  const l=[],n={};for(const c of notesD(id).sort((a,b)=>a.cree-b.cree))c.pages.forEach((p,i)=>{const q=c.etq[p];if(!q)return;n[q]=(n[q]||0)+1;l.push({c,i,id:p,q,n:n[q],date:c.dates[p]||c.cree})});
+  return l.sort((a,b)=>cmpPos(a.q,b.q)||a.n-b.n);
+}
+const nomme=(id,o)=>`${codeD(id)} ${o.q}${o.q.endsWith(')')?'':' '}p${o.n}`.trim();
+function nomPage(c,id){const d=D0(c.dossier)?.id;if(!c.etq[id])return'';const o=d&&pagesD(d).find(o=>o.id===id);return o?nomme(d,o):c.etq[id]}
+function titreAuto(c){const l=c.pages.map(i=>c.etq[i]).filter(Boolean),k=codeD(c.dossier);if(!k&&!l.length)return c.titre;if(!l.length)return k+', '+jour(c.cree);const a=l[0].split('_')[0],b=l.at(-1).split('_').at(-1);return`${k} ${a}${a!==b?' à '+b:''}`.trim()}
+
+/* ---------- Rangement automatique ---------- */
+const cheminT=id=>chemin(id).map(d=>d.nom).join('/');
+const plat=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+function aTrier(c){                               // pages que Claude doit encore lire
+  if(!R.tri||c.suppr||!c.pages.length)return[];
+  if(c.fp[c.pages[0]]&&!c.scan)return c.auto&&!(c.pages[0]in c.tri)?[c.pages[0]]:[];
+  return c.pages.filter(i=>{const n=c.nt[i]||0;return(n>=3||c.scan&&c.fp[i])&&(!(i in c.tri)||n>2*c.tri[i]+40)});
+}
+const enAttente=()=>vivants().filter(c=>aTrier(c).length);
+function dossierPour(ch){                         // retrouve le dossier, crée au besoin le dernier niveau
+  const l=String(ch||'').split('/').map(x=>x.trim()).filter(Boolean).slice(0,5);let p=null;
+  for(const[i,n]of l.entries()){const d=sousD(p).find(d=>plat(d.nom)===plat(n));if(d){p=d.id;continue}if(!i||i<l.length-1)return null;const k={id:uid(),nom:n.slice(0,80),parent:p,lu:true};saliD(k);p=k.id}
+  return p;
+}
+function appliqueTri(c,res){                      // res : {page:{dossier,position,sur,raison}}
+  const avant=JSON.stringify(docC(c)),neufs=[],R0={};let der=null,doute='';
+  for(const i of c.pages){const q=res[i];if(!q)continue;const sur=q.sur==null?1:+q.sur;c.tri[i]=c.nt[i]||0;
+    const pos=typeof q.position==='string'?q.position.trim().slice(0,60):'';if(pos)c.etq[i]=pos;
+    if(sur<.55||!q.dossier){doute=String(q.raison||'').slice(0,90)||'matière ou chapitre non reconnus';continue}R0[i]=dossierPour(q.dossier)}
+  if(c.auto){
+    const g=[];for(const i of c.pages){der=R0[i]??der;const l=g.at(-1);if(l&&l.d===der)l.p.push(i);else g.push({d:der,p:[i]})}
+    if(g.length>1&&g[0].d===null){g[1].p.unshift(...g[0].p);g.shift()}
+    if(g[0].d){
+      c.dossier=g[0].d;
+      for(const q of g.slice(1)){                 // une page d'une autre matière part dans sa propre note
+        const n=neufC('');Object.assign(n,{dossier:q.d,auto:true,ta:true,fond:c.fond,cree:c.dates[q.p[0]]||c.cree,scan:c.scan,pages:q.p});
+        for(const i of q.p)for(const k of['v','fp','etq','dates','tri','nt'])if(c[k][i]!==undefined){n[k][i]=c[k][i];if(k!=='etq')delete c[k][i];else delete c.etq[i]}
+        c.pages=c.pages.filter(i=>!q.p.includes(i));c.sup.push(...q.p);n.titre=titreAuto(n);saliC(n);neufs.push(n);
+      }
+    }
+  }
+  if(D0(c.dossier))delete c.doute;else c.doute=doute||'matière ou chapitre non reconnus';
+  if(c.ta&&D0(c.dossier))c.titre=titreAuto(c);saliC(c);
+  const ouverte=c===cah&&$('bib').hidden;if(c===cah&&neufs.length)ouvrir(c);titre();majBib();for(const n of neufs)mini(n).then(majBib);
+  if(!ouverte){const d=chemin(c.dossier).map(o=>o.nom).join(' / ');info(d?`Rangé dans ${d}${neufs.length?` et ${neufs.length} autre${neufs.length>1?'s':''} dossier${neufs.length>1?'s':''}`:''}`:'Claude hésite : '+c.doute,d?'Annuler':null,()=>{for(const n of neufs){n.suppr=true;saliC(n)}const o=formeC(JSON.parse(avant));for(const k of Object.keys(o))c[k]=o[k];c.auto=false;c.tri={};for(const i of c.pages)c.tri[i]=c.nt[i]||0;saliC(c);if(c===cah)ouvrir(c).then(bib);majBib()},6000)}
+}
+const consigneTri=(c,l)=>`Tu ranges les pages de cours d'un étudiant de première année de BCPST, dans les mêmes dossiers et avec les mêmes repères que sur son ordinateur.
+
+Dossiers existants, un chemin par ligne :
+${[...dossiers.values()].filter(d=>!d.suppr).map(d=>cheminT(d.id)).sort(tri).join('\n')}
+
+Note « ${c.titre} », du ${jour(c.cree)}${D0(c.dossier)?', déjà placée dans '+cheminT(c.dossier):''}. ${l.length} image(s), dans l'ordre des pages ${l.map(i=>c.pages.indexOf(i)+1).join(', ')}.${c.pages.some(i=>c.etq[i])?'\nRepères déjà connus : '+c.pages.map((i,n)=>c.etq[i]?`page ${n+1} = ${c.etq[i]}`:'').filter(Boolean).join(', ')+'.':''}
+
+Pour chaque page :
+- dossier : le chemin exact du dossier le plus précis. Ce que l'étudiant a écrit en haut de page (« SVT CH07 II) ») l'emporte sur tes déductions. Si ce chapitre n'a pas encore de dossier, donne le chemin avec ce nouveau dernier niveau, nommé par son code (CH08, THERMO5, TP10). null si rien ne permet de savoir.
+- position : l'endroit du plan qui occupe la page, préfixe complet, écrit « II)A)2)a) ». Si la page ouvre sur « B) » après une page en « II)A)3) », la position est « II)B) ». Une page sans titre continue la partie précédente. Deux repères reliés par _ seulement si la page couvre vraiment deux parties. « Intro », « Conclusion » ou « Sommaire » le cas échéant. null pour un exercice, un DS ou une page sans plan. N'ajoute pas de numéro de page.
+- sur : ta confiance sur le dossier, de 0 à 1. En dessous de 0,6, ajoute raison, en dix mots au plus.
+N'invente rien : une page illisible a dossier null.
+
+Réponds seulement par ce JSON : {"pages":[{"n":1,"dossier":"SVT/COURS/CH07","position":"II)A)1)","sur":0.9}]}, où n est le numéro de la page dans la note.`;
+const imagePage=async(p,e)=>{await fondNet(p,e).catch(()=>{});return photo(p,[0,0,W,hp(p)],e)};
+let triEnCours=false;
+async function trie(){                            // rangement immédiat, quand Claude est joignable depuis la page
+  const m=moteur();if(!R.tri||triEnCours||!reseau())return;if(m==='partage'){planifie(3000);return}
+  triEnCours=true;
+  try{
+    await dispo;if(m==='claude'&&!limites?.images)return;
+    for(const c of enAttente().slice(0,4)){
+      const l=aTrier(c).slice(0,Math.min(8,m==='claude'?limites.images.maxCount:8)),im=[];if(c===cah&&$('bib').hidden)continue;
+      etat('Rangement…');for(const i of l){const p=await chercheP(c,i);if(p.vide)return;im.push(await blob(await imagePage(p,1.15)))}
+      const t=consigneTri(c,l),o={images:im,modelTier:'default',cache:false,signal:new AbortController().signal,onText(){}};
+      let j;if(m==='claude')j=await sample.json(t,o);else{const q=(await parCle([{role:'user',content:t}],o)).text;j=JSON.parse(q.slice(q.indexOf('{'),q.lastIndexOf('}')+1))}
+      const res={};for(const q of j?.pages||[]){const id=c.pages[q.n-1];if(l.includes(id))res[id]=q}
+      for(const i of l)res[i]??={sur:0,raison:'page non lue'};appliqueTri(c,res);
+    }
+    etat('Enregistré');
+  }catch(e){etat('Enregistré');if(e?.code==='cle'||e?.code==='credit')info(ERR[e.code],null,null,5000)}
+  finally{triEnCours=false}
+}
+
+/* ---------- Copie automatique sur un dépôt GitHub privé ---------- */
+const depot=()=>HORS?ls.get('cahier.depot',null):null;
+let tg=0,tgA=0,gEnCours=false,gEtat='';
+function planifie(d){if(!depot())return;const t=Date.now()+d;if(tg&&tgA<=t)return;clearTimeout(tg);tgA=t;tg=setTimeout(()=>{tg=0;copie()},d)}
+async function gh(u,o={}){
+  const d=depot(),q=await fetch('https://api.github.com/repos/'+d.repo+u,{method:o.m||'GET',cache:'no-store',headers:{authorization:'Bearer '+d.jeton,accept:o.brut?'application/vnd.github.raw+json':'application/vnd.github+json'},body:o.b?JSON.stringify(o.b):undefined});
+  if(!q.ok)throw{http:q.status};return o.brut?q:q.json();
+}
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b instanceof Blob?b:new Blob([b]))});
+const errG=e=>!e?.http?'Copie en attente du réseau':e.http===401?'Jeton GitHub refusé ou expiré':e.http===403||e.http===404?'Le jeton n’a pas accès au dépôt':'La copie GitHub a échoué ('+e.http+')';
+async function copie(forte){                      // tire le rangement fait par Claude, puis pousse ce qui a changé
+  if(!depot()||gEnCours)return;if(!reseau()){gEtat='Copie en attente du réseau';return}
+  gEnCours=true;
+  try{
+    await local();const S=await llit('g')||{p:{},c:{},f:{},d:0,im:{},tri:0};
+    try{const q=await(await gh('/contents/rangement.json',{brut:1})).json();if(q.maj&&q.maj!==S.tri){const N=new Map();for(const[i,x]of Object.entries(q.pages||{})){const c=vivants().find(c=>c.pages.includes(i));if(c&&aTrier(c).includes(i)){if(!N.has(c))N.set(c,{});N.get(c)[i]=x}}for(const[c,x]of N)appliqueTri(c,x);S.tri=q.maj;await local()}}catch(e){if(e?.http!==404&&e?.http!==409)throw e}
+    const F=[],suite=[];
+    const md=Math.max(0,...[...dossiers.values()].map(d=>d.maj));if(md>S.d){F.push({path:'dossiers.json',content:JSON.stringify([...dossiers.values()].map(docD))});suite.push(()=>S.d=md)}
+    for(const c of cahiers.values())if(c.maj&&c.maj!==S.c[c.id]){const m=c.maj;F.push({path:`notes/${c.id}.json`,content:JSON.stringify(docC(c))});suite.push(()=>S.c[c.id]=m);
+      for(const i of c.pages)if(c.v[i]&&S.p[i]!==c.v[i]){const v0=c.v[i],p=pages.get(i),o=p&&!p.vide?docP(p):await llit('p:'+i);if(o){F.push({path:`pages/${i}.json`,content:JSON.stringify({id:i,d:o.d,pins:o.pins,maj:o.maj})});suite.push(()=>S.p[i]=v0)}}}
+    for(const f of fichiers.values())if(!S.f[f.id]){const o=await llit('f:'+f.id);if(o){F.push({path:`pdf/${f.id}.pdf`,b64:await b64(o)});F.push({path:`pdf/${f.id}.json`,content:JSON.stringify({id:f.id,nom:f.nom})});suite.push(()=>S.f[f.id]=1)}}
+    const att=[],vu=new Set();let nb=0;           // pages à lire par Claude, en images légères
+    if(moteur()==='partage')for(const c of enAttente()){const l=aTrier(c),pg=[];for(const i of l){if(nb>=40)break;nb++;vu.add(i);const v0=(c.nt[i]||0)+1;if(S.im[i]!==v0){const p=await chercheP(c,i);if(p.vide)continue;const k=await imagePage(p,1.15),q=await new Promise(r=>k.toBlob(r,'image/webp',.7));F.push({path:`a-ranger/${i}.webp`,b64:await b64(q)});suite.push(()=>S.im[i]=v0)}pg.push({id:i,n:c.pages.indexOf(i)+1,image:`a-ranger/${i}.webp`,date:new Date(c.dates[i]||c.cree).toISOString()})}
+      if(pg.length)att.push({id:c.id,titre:c.titre,dossier:cheminT(c.dossier)||null,choisirDossier:!!c.auto,creee:new Date(c.cree).toISOString(),reperesConnus:c.pages.map((i,n)=>c.etq[i]?{n:n+1,position:c.etq[i]}:0).filter(Boolean),pages:pg})}
+    for(const i of Object.keys(S.im))if(!vu.has(i)){F.push({path:`a-ranger/${i}.webp`,sha:null});suite.push(()=>delete S.im[i])}
+    const js=JSON.stringify(att);if(js!==S.att){F.push({path:'a-ranger.json',content:JSON.stringify({maj:Date.now(),dossiers:[...dossiers.values()].filter(d=>!d.suppr).map(d=>cheminT(d.id)).sort(tri),notes:att},null,1)});suite.push(()=>S.att=js)}
+    if(F.length){await pousse(F);for(const g0 of suite)g0();await lmet('g',S)}else await lmet('g',S);
+    ls.set('cahier.copie',Date.now());gEtat='';if(!$('bib').hidden)etat('Copié à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));if(forte)info('Copie GitHub à jour');
+  }catch(e){gEtat=errG(e);if(forte)info(gEtat,null,null,5000);else if(e?.http===401)etat(gEtat);if(!e?.http||e.http>=500)planifie(300000)}
+  gEnCours=false;if(ouvert==='menu'&&forte)panneauMenu();
+}
+async function pousse(F){
+  let t;try{t=await gh('/git/ref/heads/main')}catch(e){if(e?.http!==409&&e?.http!==404)throw e;await gh('/contents/README.md',{m:'PUT',b:{message:'Début',content:btoa('Copie automatique du cahier.')}});t=await gh('/git/ref/heads/main')}
+  for(const f of F)if(f.b64&&!f.sha){f.sha=(await gh('/git/blobs',{m:'POST',b:{content:f.b64,encoding:'base64'}})).sha;delete f.b64}
+  for(let i=0;i<F.length;i+=80){                  // par paquets, un enregistrement chacun
+    const lot=F.slice(i,i+80).map(f=>({path:f.path,mode:'100644',type:'blob',...('content'in f?{content:f.content}:{sha:f.sha})}));
+    for(let essai=0;;essai++){
+      const c=await gh('/git/commits/'+t.object.sha);let ar;
+      try{ar=await gh('/git/trees',{m:'POST',b:{base_tree:c.tree.sha,tree:lot}})}catch(e){if(e?.http!==422||essai)throw e;for(let k=lot.length;k--;)if(lot[k].sha===null)lot.splice(k,1);if(!lot.length)break;continue}
+      const n=await gh('/git/commits',{m:'POST',b:{message:'Copie du '+new Date().toLocaleString('fr-FR'),tree:ar.sha,parents:[t.object.sha]}});
+      try{t=await gh('/git/refs/heads/main',{m:'PATCH',b:{sha:n.sha}});break}catch(e){if(e?.http!==422||essai>2)throw e;t=await gh('/git/ref/heads/main')}
+    }
+  }
+}
+async function recupere(){                        // tout reprendre depuis le dépôt, sur un appareil neuf par exemple
+  info('Lecture du dépôt…',null,null,120000);
+  try{
+    const A0=(await gh('/git/trees/main?recursive=1')).tree,lis=async f=>(await gh('/git/blobs/'+f.sha,{brut:1})),o={dossiers:[],cahiers:[],pages:[],fichiers:[]},J=A0.filter(f=>/^(dossiers\.json|notes\/.*|pages\/.*|pdf\/.*\.json)$/.test(f.path));let k=0;
+    await Promise.all(Array.from({length:6},async()=>{while(k<J.length){const f=J[k++],v0=await(await lis(f)).json();if(f.path==='dossiers.json')o.dossiers=v0;else if(f.path.startsWith('notes/'))o.cahiers.push(v0);else if(f.path.startsWith('pages/'))o.pages.push(v0);else o.fichiers.push(v0)}}));
+    await reprend(o,async id=>{const f=A0.find(f=>f.path===`pdf/${id}.pdf`);return f?(await lis(f)).arrayBuffer():null});
+  }catch(e){info(errG(e),null,null,5000)}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)copie();else planifie(1500)});
+addEventListener('online',()=>{planifie(2000);trie()});
+setInterval(()=>{if(!document.hidden)planifie(1000)},600000);
+
+/* ---------- Scanner ---------- */
+let sc=null;
+function scanne(ici,galerie){sc={pages:[],ici,net:true,file:[]};$(galerie?'f-img':'f-photo').click()}
+for(const n of['f-photo','f-img'])$(n).onchange=e=>{const l=[...e.target.files];e.target.value='';if(!sc||!l.length)return;sc.file.push(...l);if(!sc.im)cliche()};
+async function cliche(){                          // ouvre la photo suivante et propose un cadrage
+  const f=sc.file.shift();if(!f)return;$('scan').hidden=false;$('sc-t').textContent='Lecture de la photo…';
+  try{const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,2600/Math.max(b.width,b.height)),c=el('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d',{willReadFrequently:true}).drawImage(b,0,0,c.width,c.height);b.close?.();sc.im=c;sc.q=coins(c);dessineSc()}
+  catch{$('sc-t').textContent='Cette image n’a pas pu être lue';if(sc.file.length)cliche()}
+}
+function coins(c){                                // cherche la feuille : plus grande zone claire de l'image
+  const w=240,h=Math.round(c.height*w/c.width),t=el('canvas');t.width=w;t.height=h;const x0=t.getContext('2d');x0.filter='blur(1.5px)';x0.drawImage(c,0,0,w,h);const d=x0.getImageData(0,0,w,h).data,g0=new Uint8Array(w*h),H0=new Array(256).fill(0);
+  for(let i=0;i<w*h;i++){const v0=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10|0;g0[i]=v0;H0[v0]++}
+  let sT=0,sB=0,nB=0,m=0,s0=127;for(let i=0;i<256;i++)sT+=i*H0[i];for(let i=0;i<256;i++){nB+=H0[i];if(!nB||nB===w*h)continue;sB+=i*H0[i];const a=sB/nB,b=(sT-sB)/(w*h-nB),v0=nB*(w*h-nB)*(a-b)**2;if(v0>m){m=v0;s0=i}}
+  const vu=new Uint8Array(w*h);let B=null,nb=0;
+  for(let i=0;i<w*h;i++)if(!vu[i]&&g0[i]>s0){const P=[i];vu[i]=1;let n=0,e=[[1e9],[-1e9],[1e9],[-1e9]];while(P.length){const k=P.pop(),X=k%w,Y=k/w|0,a=X+Y,b=X-Y;n++;if(a<e[0][0])e[0]=[a,X,Y];if(a>e[1][0])e[1]=[a,X,Y];if(b<e[2][0])e[2]=[b,X,Y];if(b>e[3][0])e[3]=[b,X,Y];for(const[q,o]of[[k-1,X>0],[k+1,X<w-1],[k-w,Y>0],[k+w,Y<h-1]])if(o&&!vu[q]&&g0[q]>s0){vu[q]=1;P.push(q)}}if(n>nb){nb=n;B=e}}
+  const r0=c.width/w,Q=B&&[B[0],B[3],B[1],B[2]].map(e=>[e[1]*r0,e[2]*r0]),ai=Q?Math.abs(Q.reduce((s1,p,i)=>{const n=Q[(i+1)%4];return s1+p[0]*n[1]-n[0]*p[1]},0))/2:0,W0=c.width,h0=c.height;
+  return ai>.18*W0*h0&&ai>.7*nb*r0*r0?Q:[[W0*.04,h0*.04],[W0*.96,h0*.04],[W0*.96,h0*.96],[W0*.04,h0*.96]];
+}
+function dessineSc(){
+  const c=$('sc'),b=c.parentNode.getBoundingClientRect();c.width=b.width*D;c.height=b.height*D;const x0=c.getContext('2d'),m=26*D,k=Math.min((c.width-2*m)/sc.im.width,(c.height-2*m)/sc.im.height),X=(c.width-sc.im.width*k)/2,Y=(c.height-sc.im.height*k)/2;sc.vue=[k/D,X/D,Y/D];
+  x0.drawImage(sc.im,X,Y,sc.im.width*k,sc.im.height*k);const P=sc.q.map(p=>[p[0]*k+X,p[1]*k+Y]);x0.beginPath();x0.rect(0,0,c.width,c.height);P.forEach((p,i)=>x0[i?'lineTo':'moveTo'](...p));x0.closePath();x0.fillStyle='#04120baa';x0.fill('evenodd');x0.beginPath();P.forEach((p,i)=>x0[i?'lineTo':'moveTo'](...p));x0.closePath();x0.strokeStyle='#e8552b';x0.lineWidth=2.5*D;x0.stroke();
+  for(const p of P){x0.beginPath();x0.arc(...p,13*D,0,7);x0.fillStyle='#fff';x0.fill();x0.stroke()}
+  $('sc-t').textContent=`Page ${sc.pages.length+1}. Ajuste les quatre coins si besoin.`;$('sc-net').textContent=sc.net?'Garder l’aspect photo':'Blanchir la feuille';
+}
+$('sc').onpointerdown=e=>{if(!sc?.im)return;const[k,X,Y]=sc.vue,b=$('sc').getBoundingClientRect(),x0=(e.clientX-b.left-X)/k,y0=(e.clientY-b.top-Y)/k;let m=0,d=1e9;sc.q.forEach((p,i)=>{const q=Math.hypot(p[0]-x0,p[1]-y0);if(q<d){d=q;m=i}});if(d*k<70){sc.m=m;$('sc').setPointerCapture(e.pointerId)}};
+$('sc').onpointermove=e=>{if(sc?.m==null)return;const[k,X,Y]=sc.vue,b=$('sc').getBoundingClientRect();sc.q[sc.m]=[bor((e.clientX-b.left-X)/k,0,sc.im.width),bor((e.clientY-b.top-Y)/k,0,sc.im.height)];dessineSc()};
+$('sc').onpointerup=$('sc').onpointercancel=()=>{if(sc)sc.m=null};
+function redresse(c,Q,net){                        // remet la feuille à plat, puis blanchit le papier
+  const l=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),rap=(l(Q[0],Q[3])+l(Q[1],Q[2]))/(l(Q[0],Q[1])+l(Q[3],Q[2])),couche=rap<1,a4=Math.abs(rap-1.414)<.25?1.414:Math.abs(rap-.707)<.14?.707:rap,w=couche?2000:1414,h=Math.round(w*a4),[p0,p1,p2,p3]=Q;
+  const dx1=p1[0]-p2[0],dx2=p3[0]-p2[0],sx=p0[0]-p1[0]+p2[0]-p3[0],dy1=p1[1]-p2[1],dy2=p3[1]-p2[1],sy=p0[1]-p1[1]+p2[1]-p3[1],z=dx1*dy2-dx2*dy1,g0=(sx*dy2-dx2*sy)/z,h0=(dx1*sy-sx*dy1)/z,A0=p1[0]-p0[0]+g0*p1[0],B=p3[0]-p0[0]+h0*p3[0],D0_=p1[1]-p0[1]+g0*p1[1],E=p3[1]-p0[1]+h0*p3[1];
+  const S=c.getContext('2d').getImageData(0,0,c.width,c.height),s0=S.data,sw=c.width,sh=c.height,o=el('canvas');o.width=w;o.height=h;const x0=o.getContext('2d'),I=x0.createImageData(w,h),d=I.data;
+  for(let y=0,k=0;y<h;y++){const v0=y/h;for(let x1=0;x1<w;x1++,k+=4){const u=x1/w,q=g0*u+h0*v0+1,X=bor((A0*u+B*v0+p0[0])/q,0,sw-1.001),Y=bor((D0_*u+E*v0+p0[1])/q,0,sh-1.001),xi=X|0,yi=Y|0,fx=X-xi,fy=Y-yi,i=(yi*sw+xi)*4,j=i+sw*4;for(let n=0;n<3;n++)d[k+n]=(s0[i+n]*(1-fx)+s0[i+4+n]*fx)*(1-fy)+(s0[j+n]*(1-fx)+s0[j+4+n]*fx)*fy;d[k+3]=255}}
+  if(net){
+    const b=40,nx=Math.ceil(w/b)+1,ny=Math.ceil(h/b)+1,M=[0,1,2].map(()=>new Float32Array(nx*ny));
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)for(let n=0;n<3;n++){const L0=[];for(let y=Math.max(0,j*b-b);y<Math.min(h,j*b+b);y+=5)for(let x1=Math.max(0,i*b-b);x1<Math.min(w,i*b+b);x1+=5)L0.push(d[(y*w+x1)*4+n]);L0.sort((a,q)=>a-q);M[n][j*nx+i]=Math.max(60,L0[L0.length*.88|0]||200)}
+    for(let y=0,k=0;y<h;y++){const gy=y/b,j=gy|0,fy=gy-j;for(let x1=0;x1<w;x1++,k+=4){const gx=x1/b,i=gx|0,fx=gx-i,a=j*nx+i;for(let n=0;n<3;n++){const m=M[n],f0=(m[a]*(1-fx)+m[a+1]*fx)*(1-fy)+(m[a+nx]*(1-fx)+m[a+nx+1]*fx)*fy;d[k+n]=bor((d[k+n]/f0-.18)/.72,0,1)*255}}}
+  }
+  x0.putImageData(I,0,0);return o;
+}
+function retiens(){if(!sc?.im)return;const o=redresse(sc.im,sc.q,sc.net);sc.pages.push([o.toDataURL('image/jpeg',.82),o.width,o.height]);sc.im=null}
+$('sc-net').onclick=()=>{sc.net=!sc.net;dessineSc()};
+$('sc-non').onclick=()=>{sc=null;$('scan').hidden=true};
+$('sc-plus').onclick=()=>{if(!sc.im)return;const l=sc.file.length;if(!l)$('f-photo').click();$('sc-t').textContent='Mise à plat…';setTimeout(()=>{retiens();if(sc.file.length)cliche();else $('sc-t').textContent=`${sc.pages.length} page${sc.pages.length>1?'s':''} prête${sc.pages.length>1?'s':''}. Prends la suivante ou termine.`},30)};
+$('sc-ok').onclick=()=>{$('sc-t').textContent='Mise à plat…';setTimeout(async()=>{
+  try{
+    retiens();while(sc.file.length){await cliche();retiens()}const l=sc.pages,ici=sc.ici;sc=null;$('scan').hidden=true;if(!l.length)return;info('Assemblage du scan…',null,null,60000);
+    if(!window.jspdf)await script('lib/jspdf.umd.min.js');let d=null;for(const[u,w,h]of l){const H0=Math.round(W*h/w),o=W>H0?'l':'p';if(d)d.addPage([W,H0],o);else d=new jspdf.jsPDF({unit:'px',format:[W,H0],orientation:o,hotfixes:['px_scaling'],compress:true});d.addImage(u,'JPEG',0,0,W,H0)}
+    const f=new File([d.output('blob')],'Scan du '+jour(Date.now())+'.pdf',{type:'application/pdf'});f.scan=true;cible=ici;await importe([f]);
+  }catch{sc=null;$('scan').hidden=true;info('Le scan n’a pas pu être assemblé',null,null,4000)}},30)};
+addEventListener('resize',()=>{if(sc?.im)dessineSc()});
+
 async function pdf(partage){
   info('Préparation du PDF…',null,null,60000);
   try{
@@ -933,7 +1159,7 @@ const theme=()=>{fondB=null;redessine()};
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 plis(false);taille();majBarre();demarrer();
-window.__cahier={get etat(){return{vue,cah,cam,R,pile,sel,cahiers,pages,dossiers,fichiers,fonds}},code,decode,forme,gribouillis};
+window.__cahier={get etat(){return{vue,cah,cam,R,pile,sel,cahiers,pages,dossiers,fichiers,fonds}},aTrier,appliqueTri,nomPage,titreAuto,copie,coins,redresse,code,decode,forme,gribouillis};
 }
 </script>
 </body>
