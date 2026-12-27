@@ -90,8 +90,8 @@ body.marge:not(.bib) #bande{display:flex}body.marge #onglet{display:none!importa
 main{flex:1;position:relative;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #vif{cursor:crosshair}
-#rac button{position:absolute;width:96px;height:82px;margin:-41px 0 0 -48px;border-radius:20px;background:var(--barre);color:#fff;display:grid;place-items:center;align-content:center;gap:5px;font-size:14px;font-weight:600;line-height:1.1;box-shadow:0 6px 18px #0005;z-index:3;touch-action:none}
-#rac svg{width:28px;height:28px}#rac button[data-vise]{background:#fff;color:#06170f;outline:3px solid #e8552b}
+#rac{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;padding:14px 20px 14px 16px;border-radius:20px;background:var(--barre);color:#fff;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px #0005;z-index:3;pointer-events:none}
+#rac svg{width:28px;height:28px;color:#ffb39a}#rac[data-non] svg{opacity:.35}
 #sel{position:absolute;display:flex;gap:2px;background:var(--barre);color:#fff;border-radius:14px;padding:3px;z-index:2;box-shadow:0 6px 18px #0004}
 #sel button{padding:0 13px;font-weight:600;font-size:15px}
 #toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#04120b;color:#fff;border-radius:14px;padding:4px 8px 4px 18px;min-height:50px;z-index:6;max-width:calc(100% - 32px);box-shadow:0 6px 20px #0005}
@@ -103,7 +103,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   <canvas id="vif" aria-label="Page de notes"></canvas>
   <button id="onglet" aria-label="Déplier la barre d’outils" title="Déplier la barre d’outils"></button>
   <div id="sel" hidden><button id="s-cl">Claude</button><button id="s-coul">Recolorer</button><button id="s-dup">Dupliquer</button><button id="s-sup">Supprimer</button></div>
-  <div id="rac" role="menu" aria-label="Raccourcis" hidden><button id="rac-page" role="menuitem"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg>Page</button><button id="rac-question" role="menuitem"></button><button id="rac-scan" role="menuitem"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scanner</button></div>
+  <div id="rac" role="status" hidden><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg><span></span></div>
   <div id="toast" role="status" hidden><span></span><button hidden></button></div>
 
   <style>
@@ -253,6 +253,7 @@ const lmet=(k,v)=>loc('readwrite',s=>s.put(v,k)),llit=k=>loc('readonly',s=>s.get
 const cahiers=new Map(),pages=new Map(),dossiers=new Map(),fichiers=new Map();
 let cah=null,vue=[],db=null,dbDit=false,pret=false;
 const neufC=t=>({id:uid(),titre:t,dossier:null,fond:'blanc',pages:[],v:{},fp:{},sup:[],etq:{},dates:{},tri:{},nt:{},auto:false,ta:false,cree:Date.now(),maj:0,sale:false,lu:true});
+const nees=new Set();                             // pages nées dans cette séance : seules celles-là se retirent toutes seules
 const neufP=()=>({id:uid(),T:[],d:'',pins:[],maj:0,sale:false,lu:true});
 const formeC=c=>{c.etq??={};c.dates??={};c.tri??={};c.nt??={};c.auto??=false;c.ta??=false;c.fp??={};c.sup??=[];c.v??={};c.dossier??=null;return c};
 const docD=d=>({id:d.id,nom:d.nom,parent:d.parent||null,maj:d.maj,...(d.suppr?{suppr:true}:{})});
@@ -264,7 +265,7 @@ const programme=()=>{etat('Écriture…');clearTimeout(tl);tl=setTimeout(local,3
 function saliC(c){c.maj=Date.now();c.sale=true;cahiers.set(c.id,c);programme()}
 function saliD(d){d.maj=Date.now();d.sale=true;dossiers.set(d.id,d);programme()}
 function sali(p){
-  const n=Date.now();if(p){p.maj=n;p.sale=true;if(!cah.pages.includes(p.id)){cah.pages.push(p.id);pages.set(p.id,p)}cah.v[p.id]=n;cah.dates[p.id]??=n;cah.nt[p.id]=T(p).length;if(vue[vue.length-1]===p)vue.push(neufP())}
+  const n=Date.now();if(p){p.maj=n;p.sale=true;if(!cah.pages.includes(p.id)){const j=vue.indexOf(p);for(const q of j<0?[p]:vue.slice(0,j+1))if(!cah.pages.includes(q.id)){cah.pages.push(q.id);pages.set(q.id,q);nees.add(q.id);cah.dates[q.id]??=n}}cah.v[p.id]=n;cah.dates[p.id]??=n;cah.nt[p.id]=T(p).length;if(vue[vue.length-1]===p)vue.push(neufP())}
   cah.maj=n;cah.sale=true;cahiers.set(cah.id,cah);ls.set('cahier.ici',cah.id);
   programme();
 }
@@ -312,7 +313,7 @@ async function chercheP(c,id){
 async function ouvrir(c){
   pret=false;await local();const l=[];for(const id of c.pages)l.push(await chercheP(c,id));
   cah=c;vue=[...l,neufP()];if(c.maj)ls.set('cahier.ici',c.id);titre();fermeSel();fonds.clear();
-  cache.clear();pile.length=refait.length=0;cadre();cam.y=ls.get('cahier.cam.'+c.id,cam.y);borne();
+  cache.clear();nees.clear();pile.length=refait.length=0;cadre();cam.y=ls.get('cahier.cam.'+c.id,cam.y);borne();
   pret=true;majBarre();redessine();if(db)await concilie(c);
 }
 async function rejoint(c){                       // ajoute les pages venues du compte, sans toucher aux pages affichées
@@ -413,6 +414,7 @@ function dessine(){
     }else if(b.s===k)x.drawImage(b.c,X,Y);else x.drawImage(b.c,X,Y,W*k,H*k);
     if(p.vide){x.fillStyle='#4b6156';x.font=`${16*D}px Figtree,sans-serif`;x.fillText(dbDit&&!db?'Page absente de cet appareil':'Chargement de la page…',X+40*D,Y+60*D)}
     else if(p.pdf&&!fonds.get(p.id)?.c){x.fillStyle='#4b6156';x.font=`${16*D}px Figtree,sans-serif`;x.fillText(fonds.get(p.id)?.err||'Ouverture du PDF…',X+40*D,Y+60*D)}
+    else if(i&&!T(p).length&&!cah.pages.includes(p.id)){x.fillStyle='#6b8377';x.font=`${14*D}px Figtree,sans-serif`;x.textAlign='right';x.fillText(`Page ${i+1}, gardée si tu écris`,X+W*k-18*D,Y+28*D);x.textAlign='left'}
     x.setTransform(D,0,0,D,0,0);
     for(const q of p.pins){const c=posPin(q,i),z=q.z;x.strokeStyle='#e8552b';x.globalAlpha=.55;x.lineWidth=1.5;x.setLineDash([5,5]);x.strokeRect((z[0]-cam.x)*cam.k,(z[1]+haut(i)-cam.y)*cam.k,(z[2]-z[0])*cam.k,(z[3]-z[1])*cam.k);x.setLineDash([]);x.globalAlpha=1;
       x.beginPath();x.arc(c[0],c[1],14,0,7);x.fillStyle=!afaire(q)?'#e8552b':'#fff';x.fill();x.lineWidth=2;x.stroke();x.fillStyle=!afaire(q)?'#fff':'#c23c14';x.font='700 17px Figtree,sans-serif';x.textAlign='center';x.fillText(!afaire(q)?'✓':'?',c[0],c[1]+6);x.textAlign='left'}
@@ -464,16 +466,27 @@ async function importe(files){
 }
 $('f-pdf').onchange=e=>{const l=[...e.target.files];e.target.value='';importe(l)};
 const pageVue=()=>idx(cam.y+A/cam.k/2);
+const elague=()=>{while(vue.length>1&&!cah.pages.includes(vue.at(-2).id))vue.pop()};   // une seule page vierge en réserve
+function pagesFin(){                              // au bout : une page vierge de plus ; remonté : les vierges du bout s'en vont
+  if(!vue.length||g)return;const bas=cam.y+A/cam.k-1,vus=idx(bas),nue=p=>!p.vide&&!p.pdf&&!p.pins.length&&!T(p).length;let n,ote=false;
+  while((n=vue.length)>1&&n-1>vus&&!cah.pages.includes(vue[n-2].id))vue.pop();
+  while((n=vue.length)>1&&n-2>vus&&nees.has(vue[n-2].id)&&nue(vue[n-2])){const p=vue[n-2];vue.splice(n-2,1);cah.pages=cah.pages.filter(q=>q!==p.id);cah.sup.push(p.id);ote=true}
+  if(ote){sali();majBarre()}
+  if(vus===vue.length-1&&bas+3>=haut(vue.length)-G)vue.push(neufP());
+}
+function rend(p){if(vue.includes(p)||!cah.sup.includes(p.id))return;elague();pages.delete(p.id);p.id=uid();vue.splice(vue.length-1,0,p)}   // annuler ramène une page retirée, sous un nouvel identifiant
 function ajoutePages(l,i){                        // l : [{pdf}|{}], après la page i
+  elague();
   const at=Math.min(i+1,vue.length-1);
   l.forEach((o,j)=>{const p=neufP();cah.dates[p.id]=Date.now();if(o.pdf){p.pdf={f:o.pdf[0],n:o.pdf[1]};p.h=o.pdf[2];cah.fp[p.id]=o.pdf}pages.set(p.id,p);vue.splice(at+j,0,p);cah.pages.splice(at+j,0,p.id)});
   sali();cam.y=haut(at)-bandeau()/cam.k;borne();majBarre();finCam();
 }
 function retirePage(i){
+  elague();i=Math.min(i,vue.length-1);
   const p=vue[i];if(i===vue.length-1&&!T(p).length&&!p.pdf){info('Cette page est déjà vide');return}
   fermeSel();vue.splice(i,1);cah.pages=cah.pages.filter(q=>q!==p.id);cah.sup.push(p.id);if(!vue.length||cah.pages.includes(vue.at(-1).id))vue.push(neufP());
   for(let j=pile.length;j--;)if(pile[j][0]===p)pile.splice(j,1);refait.length=0;sali();borne();majBarre();finCam();
-  info('Page supprimée','Annuler',()=>{cah.sup=cah.sup.filter(q=>q!==p.id);vue.splice(i,0,p);cah.pages.splice(i,0,p.id);sali();majBarre();redessine()},5000);
+  info('Page supprimée','Annuler',()=>{elague();const o=p.id;if(p.vide)cah.sup=cah.sup.filter(q=>q!==o);else{pages.delete(o);p.id=uid();pages.set(p.id,p);for(const k of['fp','dates','etq','nt','tri'])if(cah[k][o]!==undefined)cah[k][p.id]=cah[k][o]}vue.splice(i,0,p);cah.pages.splice(i,0,p.id);sali(p.vide?undefined:p);majBarre();redessine()},5000);
 }
 
 /* ---------- Historique ---------- */
@@ -485,8 +498,8 @@ function applique(p,moins,plus){
   sali(p);redessine();
 }
 function fait(p,moins,plus){applique(p,moins,plus);pile.push([p,moins,plus]);if(pile.length>300)pile.shift();refait.length=0;majPile()}
-function annule(){fermeSel();const o=pile.pop();if(!o)return;applique(o[0],o[2],o[1]);refait.push(o);majPile()}
-function refaire(){fermeSel();const o=refait.pop();if(!o)return;applique(...o);pile.push(o);majPile()}
+function annule(){fermeSel();const o=pile.pop();if(!o)return;rend(o[0]);applique(o[0],o[2],o[1]);refait.push(o);majPile()}
+function refaire(){fermeSel();const o=refait.pop();if(!o)return;rend(o[0]);applique(...o);pile.push(o);majPile()}
 
 /* ---------- Géométrie des gestes ---------- */
 const lonP=a=>{let l=0;for(let i=3;i<a.length;i+=3)l+=Math.hypot(a[i]-a[i-3],a[i+1]-a[i-2]);return l};
@@ -530,9 +543,10 @@ const monde=e=>{const r=vif.getBoundingClientRect();return[(e.clientX-r.left)/ca
 const pression=e=>e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;
 const temporaire=e=>e.button===5||e.buttons&32?'gomme':e.pointerType==='pen'&&(e.button===2||e.buttons&2)?R.btn:null;
 function choisir(o){if(o===R.outil)return;if(R.outil==='stylo'||R.outil==='fluo')precedent=R.outil;R.outil=o;garde();fermeSel();majBarre()}
+const invite=()=>info('Entoure ce que tu veux montrer à Claude','Toute la page',()=>{const i=pageVue(),p=vue[i],h=haut(i);zoneClaude(p,[Math.max(0,cam.x),Math.max(0,cam.y-h),Math.min(W,cam.x+L/cam.k),Math.min(hp(p),cam.y+A/cam.k-h)])},4500);
 function bascule(){
   if(R.dt==='couleur'){if(R.outil==='fluo')R.fc=(R.fc+1)%FLUO.length;else{R.outil='stylo';R.c=(R.c+1)%COUL.length}garde();majBarre();info(R.outil==='fluo'?FLUO[R.fc][1]:COUL[R.c][1],null,null,900);return}
-  if(R.dt==='non')return;const o=R.outil===R.dt?(R.dt==='fluo'?'stylo':precedent):R.dt;choisir(o);info({stylo:'Stylo',fluo:'Surligneur',gomme:'Gomme',claude:'Entoure pour Claude',lasso:'Sélection'}[o],null,null,900);
+  if(R.dt==='non')return;const o=R.outil===R.dt?(R.dt==='fluo'?'stylo':precedent):R.dt;choisir(o);if(o==='claude')invite();else info({stylo:'Stylo',fluo:'Surligneur',gomme:'Gomme',claude:'Entoure pour Claude',lasso:'Sélection'}[o],null,null,900);
 }
 function pose(e){
   if(!pret)return;
@@ -624,25 +638,13 @@ $('s-cl').onclick=()=>{const s=sel;fermeSel();zoneClaude(s.p,s.b)};
 /* ---------- Doigts : défiler, zoomer, annuler ---------- */
 const dts=new Map();let geste=null,elan=0,tw=0,tapD=0;
 const milieu=()=>{const l=[...dts.values()];return l.length>1?[(l[0].X+l[1].X)/2,(l[0].Y+l[1].Y)/2,Math.hypot(l[0].X-l[1].X,l[0].Y-l[1].Y)]:[l[0].X,l[0].Y,0]};
-const finCam=()=>{bouge=false;bande();if(Math.abs(cam.k/large()-1)<.06){const c=cam.y+A/2/cam.k;cam.k=large();cam.y=c-A/2/cam.k;borne()}redessine();if(cah.pages.length)ls.set('cahier.cam.'+cah.id,cam.y)};
-/* Deux doigts posés sans bouger : page à gauche, question en haut, scanner à droite */
-let minR=0,poseStylet=0,visee='';
-const RAC={page(){
-    const i=pageVue(),d=vue.length-1;if(i<d-1){ajoutePages([{}],i);const p=vue[i+1];info('Page ajoutée','Annuler',()=>{const j=vue.indexOf(p);if(j>=0)retirePage(j)},4000);return}
-    cam.y=haut(d)-bandeau()/cam.k;borne();finCam();
-  },question(){
-    choisir('claude');info('Entoure ce que tu veux montrer à Claude','Toute la page',()=>{const i=pageVue(),p=vue[i],h=haut(i);zoneClaude(p,[Math.max(0,cam.x),Math.max(0,cam.y-h),Math.min(W,cam.x+L/cam.k),Math.min(hp(p),cam.y+A/cam.k-h)])},7000);
-  },scan(){scanne(pageVue())}};
-function racOuvre(X,Y){
-  fermeSel();$('rac-question').innerHTML=$('o-claude').innerHTML+'Question';
-  const x0=bor(X,184,Math.max(184,L-184)),y0=bor(Y,178,Math.max(178,A-50));
-  for(const[n,dx,dy]of[['page',-130,0],['question',0,-130],['scan',130,0]]){const b=$('rac-'+n);b.style.left=x0+dx+'px';b.style.top=y0+dy+'px';delete b.dataset.vise}
-  visee='';$('rac').hidden=false;
-}
-function racFerme(){clearTimeout(minR);$('rac').hidden=true;visee=''}
-function racVise(dx,dy){const v0=Math.hypot(dx,dy)<36?'':Math.abs(dx)>Math.abs(dy)?dx<0?'page':'scan':dy<0?'question':'';if(v0===visee)return;visee=v0;for(const n in RAC){const b=$('rac-'+n);if(n===v0)b.dataset.vise='';else delete b.dataset.vise}}
-for(const n in RAC)$('rac-'+n).onclick=()=>{racFerme();RAC[n]()};
-vif.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='mouse'){const[,,X,Y]=monde(e);racOuvre(X,Y)}});
+const finCam=()=>{bouge=false;if(Math.abs(cam.k/large()-1)<.06){const c=cam.y+A/2/cam.k;cam.k=large();cam.y=c-A/2/cam.k;borne()}pagesFin();bande();redessine();if(cah.pages.length)ls.set('cahier.cam.'+cah.id,cam.y)};
+/* Deux doigts posés sans bouger, puis levés : scanner. Glisser les doigts annule */
+let minR=0,poseStylet=0,visee=false;
+function racVise(ok){visee=ok;const o=$('rac');o.toggleAttribute('data-non',!ok);o.lastElementChild.textContent=ok?'Lève les doigts pour scanner':'Scan annulé'}
+function racOuvre(X,Y){fermeSel();racVise(true);const o=$('rac');o.style.left=bor(X,150,Math.max(150,L-150))+'px';o.style.top=(Y>150?Y-105:Y+105)+'px';o.hidden=false;minR=setTimeout(racFerme,4000)}
+function racFerme(){clearTimeout(minR);$('rac').hidden=true;visee=false}
+vif.addEventListener('contextmenu',e=>e.preventDefault());
 function racGuette(){                             // la paume est écartée : contacts larges, trop proches, ou stylet qui vient d'écrire
   clearTimeout(minR);if(dts.size!==2||performance.now()-poseStylet<500)return;
   const l=[...dts.values()],e=milieu()[2];if(e<40||e>420||l.some(d=>d.large>48)||Math.abs(l[0].t-l[1].t)>300)return;
@@ -657,7 +659,7 @@ function doigtPose(e){
 }
 function doigtBouge(e){
   const d=dts.get(e.pointerId);if(!d||!geste)return;const[,,X,Y]=monde(e);d.X=X;d.Y=Y;geste.loin=Math.max(geste.loin,Math.hypot(X-d.X0,Y-d.Y0));
-  if(geste.rac){if(dts.size===2&&!$('rac').hidden){const m=milieu();racVise(m[0]-geste.rac[0],m[1]-geste.rac[1])}return}
+  if(geste.rac){if(dts.size===2&&!$('rac').hidden){const m=milieu(),ok=Math.hypot(m[0]-geste.rac[0],m[1]-geste.rac[1])<55;if(ok!==visee)racVise(ok)}return}
   if(geste.loin<7)return;const m=milieu(),a=geste.m;bouge=true;
   if(m[2]&&a[2]){const k=bor(cam.k*m[2]/a[2],.35,6),wx=a[0]/cam.k+cam.x,wy=a[1]/cam.k+cam.y;cam.k=k;cam.x=wx-m[0]/k;cam.y=wy-m[1]/k}
   else{cam.x-=(m[0]-a[0])/cam.k;cam.y-=(m[1]-a[1])/cam.k;const dt=Math.max(1,e.timeStamp-(geste.tm||e.timeStamp-16));geste.vy=.7*geste.vy+.3*(m[1]-a[1])/dt}
@@ -665,7 +667,7 @@ function doigtBouge(e){
 }
 function doigtLeve(e){
   const d=dts.get(e.pointerId);if(!d)return;clearTimeout(minR);dts.delete(e.pointerId);
-  if(geste?.rac){const n=visee;if(!dts.size)geste=null;if(n){racFerme();if(e.type==='pointerup')RAC[n]()}return}
+  if(geste?.rac){const oui=visee&&e.type==='pointerup';racFerme();if(!dts.size)geste=null;if(oui)scanne(pageVue());return}
   if(dts.size){if(geste)geste.m=milieu();return}
   const q=geste;geste=null;if(!q)return;
   if(q.loin<10&&e.timeStamp-q.t<280&&e.type==='pointerup'){
@@ -885,7 +887,7 @@ function panneauMenu(){
   lig('Bouton du stylet','Maintenu pendant le tracé, si ton stylet en a un',choix('btn',[['gomme','Gomme'],['claude','Entourer pour Claude'],['lasso','Sélection'],['fluo','Surligneur']],'Bouton du stylet'));
   lig('Tenir la pointe en fin de tracé','Droite, cercle, rectangle ou triangle net',inter('forme','Formes nettes'));
   corps.append(el('h3','','Aux doigts'));
-  lig('Un doigt défile, deux doigts zooment','Double tap au doigt : la feuille reprend toute la largeur');lig('Tape à deux doigts pour annuler','À trois doigts pour rétablir');lig('Pose deux doigts sans bouger','Trois raccourcis : glisse vers la gauche pour une page, vers le haut pour une question, vers la droite pour scanner. Ou lève les doigts et touche le bouton. Sur PC : clic droit.');
+  lig('Un doigt défile, deux doigts zooment','Double tap au doigt : la feuille reprend toute la largeur');lig('Tape à deux doigts pour annuler','À trois doigts pour rétablir');lig('Pose deux doigts sans bouger, puis lève-les','Scanne une page et l’insère après celle que tu vois. Glisse les doigts pour annuler.');lig('Défile jusqu’au bout','Une page vierge s’ajoute. Elle disparaît si tu remontes sans rien y laisser.');
   lig('Écrire au doigt','À activer seulement sans stylet',inter('doigt','Écrire au doigt'));
   corps.append(el('h3','','Page et Claude'));
   const sf=el('select');sf.id='r-fond';sf.ariaLabel='Papier';for(const[a,b]of[['blanc','Blanc'],['carreaux','Petits carreaux'],['lignes','Lignes']]){const q=el('option','',b);q.value=a;sf.append(q)}sf.value=cah.fond;sf.onchange=()=>{cah.fond=sf.value;cache.clear();if(cah.maj)sali();redessine()};lig('Papier de cette note','',sf);
@@ -947,7 +949,7 @@ const notesD=p=>vivants().filter(c=>(D0(c.dossier)?.id||null)===p);
 const chemin=id=>{const l=[];for(let d=D0(id);d&&l.length<20;d=D0(d.parent))l.unshift(d);return l};
 const compte=id=>notesD(id).length+sousD(id).reduce((n,d)=>n+compte(d.id),0);
 function titre(){$('cah-t').textContent=$('bib').hidden?cah.titre:'Mes cours';$('cah-d').textContent=$('bib').hidden?chemin(cah.dossier).map(d=>d.nom).join(' / ')||'Sans dossier':''}
-const montreNote=()=>{$('bib').hidden=true;document.body.classList.remove('bib');ls.set('cahier.vue','note');plis(!ls.get('cahier.plivu2',false));ls.set('cahier.plivu2',true);titre();majBarre();taille();if(!ls.get('cahier.racvu',false)&&matchMedia('(any-pointer:coarse)').matches){ls.set('cahier.racvu',true);setTimeout(()=>info('Nouveau : pose deux doigts sans bouger pour ajouter une page, poser une question ou scanner',null,null,7000),1200)}};
+const montreNote=()=>{$('bib').hidden=true;document.body.classList.remove('bib');ls.set('cahier.vue','note');plis(!ls.get('cahier.plivu2',false));ls.set('cahier.plivu2',true);titre();majBarre();taille();if(!ls.get('cahier.racvu',false)&&matchMedia('(any-pointer:coarse)').matches){ls.set('cahier.racvu',true);setTimeout(()=>info('Pose deux doigts sans bouger, puis lève-les, pour scanner une page',null,null,6000),1200)}};
 function bib(){if(cah?.maj&&$('bib').hidden)mini(cah).then(majBib);fermeSel();racFerme();ferme();$('bib').hidden=false;document.body.classList.add('bib');ls.set('cahier.vue','bib');titre();majBib();trie();planifie(2500)}
 $('cah').onclick=()=>{if($('bib').hidden){ou=D0(cah.dossier)?.id||null;ls.set('cahier.dossier',ou);for(const d of chemin(ou))plies.add(d.id);bib()}else if(cah.maj)montreNote()};
 async function mini(c){                           // aperçu de la première page
