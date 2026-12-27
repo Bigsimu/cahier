@@ -9,7 +9,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">
-<script>window.VERSION_CAHIER='27 décembre, 17 h 09'</script>
+<script>window.VERSION_CAHIER='27 décembre, 17 h 18'</script>
 <style>
 @font-face{font-family:Figtree;src:url(lib/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Playwrite FR Moderne";src:url(lib/playwrite.woff2) format("woff2");font-display:swap}
@@ -94,6 +94,8 @@ body.marge:not(.bib) #bande{display:flex}body.marge #onglet{display:none!importa
 main{flex:1;position:relative;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #vif{cursor:crosshair}
+#rac button{position:absolute;width:96px;height:82px;margin:-41px 0 0 -48px;border-radius:20px;background:var(--barre);color:#fff;display:grid;place-items:center;align-content:center;gap:5px;font-size:14px;font-weight:600;line-height:1.1;box-shadow:0 6px 18px #0005;z-index:3;touch-action:none}
+#rac svg{width:28px;height:28px}#rac button[data-vise]{background:#fff;color:#06170f;outline:3px solid #e8552b}
 #sel{position:absolute;display:flex;gap:2px;background:var(--barre);color:#fff;border-radius:14px;padding:3px;z-index:2;box-shadow:0 6px 18px #0004}
 #sel button{padding:0 13px;font-weight:600;font-size:15px}
 #toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#04120b;color:#fff;border-radius:14px;padding:4px 8px 4px 18px;min-height:50px;z-index:6;max-width:calc(100% - 32px);box-shadow:0 6px 20px #0005}
@@ -105,6 +107,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   <canvas id="vif" aria-label="Page de notes"></canvas>
   <button id="onglet" aria-label="Déplier la barre d’outils" title="Déplier la barre d’outils"></button>
   <div id="sel" hidden><button id="s-cl">Claude</button><button id="s-coul">Recolorer</button><button id="s-dup">Dupliquer</button><button id="s-sup">Supprimer</button></div>
+  <div id="rac" role="menu" aria-label="Raccourcis" hidden><button id="rac-page" role="menuitem"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg>Page</button><button id="rac-question" role="menuitem"></button><button id="rac-scan" role="menuitem"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scanner</button></div>
   <div id="toast" role="status" hidden><span></span><button hidden></button></div>
 
   <style>
@@ -626,21 +629,48 @@ $('s-cl').onclick=()=>{const s=sel;fermeSel();zoneClaude(s.p,s.b)};
 const dts=new Map();let geste=null,elan=0,tw=0,tapD=0;
 const milieu=()=>{const l=[...dts.values()];return l.length>1?[(l[0].X+l[1].X)/2,(l[0].Y+l[1].Y)/2,Math.hypot(l[0].X-l[1].X,l[0].Y-l[1].Y)]:[l[0].X,l[0].Y,0]};
 const finCam=()=>{bouge=false;bande();if(Math.abs(cam.k/large()-1)<.06){const c=cam.y+A/2/cam.k;cam.k=large();cam.y=c-A/2/cam.k;borne()}redessine();if(cah.pages.length)ls.set('cahier.cam.'+cah.id,cam.y)};
+/* Deux doigts posés sans bouger : page à gauche, question en haut, scanner à droite */
+let minR=0,poseStylet=0,visee='';
+const RAC={page(){
+    const i=pageVue(),d=vue.length-1;if(i<d-1){ajoutePages([{}],i);const p=vue[i+1];info('Page ajoutée','Annuler',()=>{const j=vue.indexOf(p);if(j>=0)retirePage(j)},4000);return}
+    cam.y=haut(d)-bandeau()/cam.k;borne();finCam();
+  },question(){
+    choisir('claude');info('Entoure ce que tu veux montrer à Claude','Toute la page',()=>{const i=pageVue(),p=vue[i],h=haut(i);zoneClaude(p,[Math.max(0,cam.x),Math.max(0,cam.y-h),Math.min(W,cam.x+L/cam.k),Math.min(hp(p),cam.y+A/cam.k-h)])},7000);
+  },scan(){scanne(pageVue())}};
+function racOuvre(X,Y){
+  fermeSel();$('rac-question').innerHTML=$('o-claude').innerHTML+'Question';
+  const x0=bor(X,184,Math.max(184,L-184)),y0=bor(Y,178,Math.max(178,A-50));
+  for(const[n,dx,dy]of[['page',-130,0],['question',0,-130],['scan',130,0]]){const b=$('rac-'+n);b.style.left=x0+dx+'px';b.style.top=y0+dy+'px';delete b.dataset.vise}
+  visee='';$('rac').hidden=false;
+}
+function racFerme(){clearTimeout(minR);$('rac').hidden=true;visee=''}
+function racVise(dx,dy){const v0=Math.hypot(dx,dy)<36?'':Math.abs(dx)>Math.abs(dy)?dx<0?'page':'scan':dy<0?'question':'';if(v0===visee)return;visee=v0;for(const n in RAC){const b=$('rac-'+n);if(n===v0)b.dataset.vise='';else delete b.dataset.vise}}
+for(const n in RAC)$('rac-'+n).onclick=()=>{racFerme();RAC[n]()};
+vif.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='mouse'){const[,,X,Y]=monde(e);racOuvre(X,Y)}});
+function racGuette(){                             // la paume est écartée : contacts larges, trop proches, ou stylet qui vient d'écrire
+  clearTimeout(minR);if(dts.size!==2||performance.now()-poseStylet<500)return;
+  const l=[...dts.values()],e=milieu()[2];if(e<40||e>420||l.some(d=>d.large>48)||Math.abs(l[0].t-l[1].t)>300)return;
+  minR=setTimeout(()=>{if(!geste||dts.size!==2||geste.loin>14)return;const m=milieu();geste.rac=m;if(bouge)finCam();navigator.vibrate?.(12);racOuvre(m[0],m[1])},430);
+}
 function doigtPose(e){
+  if(!$('rac').hidden){racFerme();if(!dts.size){geste=null;return}}
   if(g||performance.now()-vuStylet<700||e.width>70||e.height>70)return;
-  cancelAnimationFrame(elan);const[,,X,Y]=monde(e);dts.set(e.pointerId,{X,Y,X0:X,Y0:Y});
+  cancelAnimationFrame(elan);const[,,X,Y]=monde(e);dts.set(e.pointerId,{X,Y,X0:X,Y0:Y,t:e.timeStamp,large:Math.max(e.width||0,e.height||0)});
   if(dts.size===1)geste={t:e.timeStamp,max:1,loin:0,vy:0,vx:0};else if(geste)geste.max=Math.max(geste.max,dts.size);
-  if(geste)geste.m=milieu();
+  if(geste)geste.m=milieu();racGuette();
 }
 function doigtBouge(e){
   const d=dts.get(e.pointerId);if(!d||!geste)return;const[,,X,Y]=monde(e);d.X=X;d.Y=Y;geste.loin=Math.max(geste.loin,Math.hypot(X-d.X0,Y-d.Y0));
+  if(geste.rac){if(dts.size===2&&!$('rac').hidden){const m=milieu();racVise(m[0]-geste.rac[0],m[1]-geste.rac[1])}return}
   if(geste.loin<7)return;const m=milieu(),a=geste.m;bouge=true;
   if(m[2]&&a[2]){const k=bor(cam.k*m[2]/a[2],.35,6),wx=a[0]/cam.k+cam.x,wy=a[1]/cam.k+cam.y;cam.k=k;cam.x=wx-m[0]/k;cam.y=wy-m[1]/k}
   else{cam.x-=(m[0]-a[0])/cam.k;cam.y-=(m[1]-a[1])/cam.k;const dt=Math.max(1,e.timeStamp-(geste.tm||e.timeStamp-16));geste.vy=.7*geste.vy+.3*(m[1]-a[1])/dt}
   geste.tm=e.timeStamp;geste.m=m;borne();redessine();
 }
 function doigtLeve(e){
-  const d=dts.get(e.pointerId);if(!d)return;dts.delete(e.pointerId);if(dts.size){geste.m=milieu();return}
+  const d=dts.get(e.pointerId);if(!d)return;clearTimeout(minR);dts.delete(e.pointerId);
+  if(geste?.rac){const n=visee;if(!dts.size)geste=null;if(n){racFerme();if(e.type==='pointerup')RAC[n]()}return}
+  if(dts.size){if(geste)geste.m=milieu();return}
   const q=geste;geste=null;if(!q)return;
   if(q.loin<10&&e.timeStamp-q.t<280&&e.type==='pointerup'){
     if(q.max===2){annule();info('Annulé',null,null,700)}else if(q.max===3){refaire();info('Rétabli',null,null,700)}
@@ -654,7 +684,8 @@ vif.addEventListener('pointerdown',e=>{
   e.preventDefault();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
   if(auDoigt(e)){doigtPose(e);try{vif.setPointerCapture(e.pointerId)}catch{}return}
   if(e.pointerType==='mouse'&&e.button===1)return;
-  if(e.pointerType==='pen'){vuStylet=performance.now();diag.type='stylet';diag.b|=e.buttons&~1;dts.clear();geste=null;cancelAnimationFrame(elan);if(bouge)finCam()}
+  if(!$('rac').hidden)racFerme();clearTimeout(minR);
+  if(e.pointerType==='pen'){vuStylet=poseStylet=performance.now();diag.type='stylet';diag.b|=e.buttons&~1;dts.clear();geste=null;cancelAnimationFrame(elan);if(bouge)finCam()}
   if(g)return;try{vif.setPointerCapture(e.pointerId)}catch{}pose(e);
 });
 vif.addEventListener('pointermove',e=>{
@@ -664,7 +695,6 @@ vif.addEventListener('pointermove',e=>{
 });
 vif.addEventListener('pointerup',e=>{if(auDoigt(e))doigtLeve(e);else leve(e)});
 vif.addEventListener('pointercancel',e=>{if(auDoigt(e))doigtLeve(e);else if(g&&e.pointerId===g.id){if(g.o==='stylo'||g.o==='fluo')leve(e);else{if(g.moins?.length){g.p.T.push(...g.moins);repare(g.p,union(g.moins.map(t=>t.b)))}if(g.ot){g.p.T.push(...sel.T);repare(g.p,sel.b)}g=null;nett()}}});
-vif.addEventListener('contextmenu',e=>e.preventDefault());
 for(const t of['touchstart','touchmove'])vif.addEventListener(t,e=>e.preventDefault(),{passive:false});
 vif.addEventListener('wheel',e=>{e.preventDefault();const[mx,my,X,Y]=monde(e);if(e.ctrlKey){cam.k=bor(cam.k*Math.exp(-e.deltaY/300),.35,6);cam.x=mx-X/cam.k;cam.y=my-Y/cam.k}else{cam.y+=e.deltaY/cam.k;cam.x+=e.deltaX/cam.k}borne();bouge=true;redessine();clearTimeout(tw);tw=setTimeout(finCam,140)},{passive:false});
 addEventListener('keydown',e=>{if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?refaire():annule()}else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();refaire()}else if(!e.ctrlKey&&!e.metaKey&&{s:1,f:1,g:1,l:1,c:1}[k])choisir({s:'stylo',f:'fluo',g:'gomme',l:'lasso',c:'claude'}[k]);else if(k==='escape')ferme()});
@@ -859,7 +889,7 @@ function panneauMenu(){
   lig('Bouton du stylet','Maintenu pendant le tracé, si ton stylet en a un',choix('btn',[['gomme','Gomme'],['claude','Entourer pour Claude'],['lasso','Sélection'],['fluo','Surligneur']],'Bouton du stylet'));
   lig('Tenir la pointe en fin de tracé','Droite, cercle, rectangle ou triangle net',inter('forme','Formes nettes'));
   corps.append(el('h3','','Aux doigts'));
-  lig('Un doigt défile, deux doigts zooment','Double tap au doigt : la feuille reprend toute la largeur');lig('Tape à deux doigts pour annuler','À trois doigts pour rétablir');
+  lig('Un doigt défile, deux doigts zooment','Double tap au doigt : la feuille reprend toute la largeur');lig('Tape à deux doigts pour annuler','À trois doigts pour rétablir');lig('Pose deux doigts sans bouger','Trois raccourcis : glisse vers la gauche pour une page, vers le haut pour une question, vers la droite pour scanner. Ou lève les doigts et touche le bouton. Sur PC : clic droit.');
   lig('Écrire au doigt','À activer seulement sans stylet',inter('doigt','Écrire au doigt'));
   corps.append(el('h3','','Page et Claude'));
   const sf=el('select');sf.id='r-fond';sf.ariaLabel='Papier';for(const[a,b]of[['blanc','Blanc'],['carreaux','Petits carreaux'],['lignes','Lignes']]){const q=el('option','',b);q.value=a;sf.append(q)}sf.value=cah.fond;sf.onchange=()=>{cah.fond=sf.value;cache.clear();if(cah.maj)sali();redessine()};lig('Papier de cette note','',sf);
@@ -921,8 +951,8 @@ const notesD=p=>vivants().filter(c=>(D0(c.dossier)?.id||null)===p);
 const chemin=id=>{const l=[];for(let d=D0(id);d&&l.length<20;d=D0(d.parent))l.unshift(d);return l};
 const compte=id=>notesD(id).length+sousD(id).reduce((n,d)=>n+compte(d.id),0);
 function titre(){$('cah-t').textContent=$('bib').hidden?cah.titre:'Mes cours';$('cah-d').textContent=$('bib').hidden?chemin(cah.dossier).map(d=>d.nom).join(' / ')||'Sans dossier':''}
-const montreNote=()=>{$('bib').hidden=true;document.body.classList.remove('bib');ls.set('cahier.vue','note');plis(!ls.get('cahier.plivu2',false));ls.set('cahier.plivu2',true);titre();majBarre();taille()};
-function bib(){if(cah?.maj&&$('bib').hidden)mini(cah).then(majBib);fermeSel();ferme();$('bib').hidden=false;document.body.classList.add('bib');ls.set('cahier.vue','bib');titre();majBib();trie();planifie(2500)}
+const montreNote=()=>{$('bib').hidden=true;document.body.classList.remove('bib');ls.set('cahier.vue','note');plis(!ls.get('cahier.plivu2',false));ls.set('cahier.plivu2',true);titre();majBarre();taille();if(!ls.get('cahier.racvu',false)&&matchMedia('(any-pointer:coarse)').matches){ls.set('cahier.racvu',true);setTimeout(()=>info('Nouveau : pose deux doigts sans bouger pour ajouter une page, poser une question ou scanner',null,null,7000),1200)}};
+function bib(){if(cah?.maj&&$('bib').hidden)mini(cah).then(majBib);fermeSel();racFerme();ferme();$('bib').hidden=false;document.body.classList.add('bib');ls.set('cahier.vue','bib');titre();majBib();trie();planifie(2500)}
 $('cah').onclick=()=>{if($('bib').hidden){ou=D0(cah.dossier)?.id||null;ls.set('cahier.dossier',ou);for(const d of chemin(ou))plies.add(d.id);bib()}else if(cah.maj)montreNote()};
 async function mini(c){                           // aperçu de la première page
   try{const p=c===cah?vue[0]:await chercheP(c,c.pages[0]);if(!p||p.vide)return;const e=.36;await fondNet(p,e).catch(()=>{});const u=photo(p,[0,0,W,Math.min(hp(p),W*1.18)],e).toDataURL('image/webp',.75);if(c!==cah)fonds.delete(p.id);await lmet('m:'+c.id,u)}catch{}
