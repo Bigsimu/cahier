@@ -9,7 +9,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">
-<script>window.VERSION_CAHIER='27 décembre, 16 h 50'</script>
+<script>window.VERSION_CAHIER='27 décembre, 17 h 09'</script>
 <style>
 @font-face{font-family:Figtree;src:url(lib/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Playwrite FR Moderne";src:url(lib/playwrite.woff2) format("woff2");font-display:swap}
@@ -41,6 +41,10 @@ body.plie:not(.bib):not(.ouvre) header{transform:translateY(-102%);visibility:hi
 body:not(.bib) #etat[data-ok]{display:none}
 #onglet{position:absolute;top:0;right:18px;z-index:3;width:62px;height:44px;min-height:44px;border-radius:0 0 14px 14px;background:#06170fd9;color:#fff;display:none;align-items:center;justify-content:center;gap:5px}
 body.plie:not(.ouvre) #onglet{display:flex}
+#bande{display:none;flex:none;height:28px;align-items:center;gap:12px;padding:0 10px 0 14px;background:var(--barre);color:#cfe3d8;font-size:13px;line-height:1;touch-action:none;cursor:pointer;z-index:2}
+body.marge:not(.bib) #bande{display:flex}body.marge #onglet{display:none!important}
+#bande b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#b-page{margin-left:auto;font-variant-numeric:tabular-nums}
+#b-outil{min-height:28px;height:28px;width:64px;border-radius:0;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff}#b-outil svg{width:18px;height:18px}#b-outil i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px #ffffffb0}
 #onglet svg{width:21px;height:21px}#onglet i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #ffffffb0}
 .o{width:46px;display:grid;place-items:center}
 .o[aria-pressed=true]{background:#fff;color:#06170f}
@@ -95,6 +99,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#04120b;color:#fff;border-radius:14px;padding:4px 8px 4px 18px;min-height:50px;z-index:6;max-width:calc(100% - 32px);box-shadow:0 6px 20px #0005}
 #toast button{color:#ffb39a;font-weight:700;padding:0 12px}
 </style>
+<div id="bande"><b id="b-titre"></b><span id="b-page"></span><button id="b-outil" aria-label="Déplier la barre d’outils" title="Déplier la barre d’outils"></button></div>
 <main id="zone">
   <canvas id="fond"></canvas>
   <canvas id="vif" aria-label="Page de notes"></canvas>
@@ -191,7 +196,7 @@ const bor=(v,a,b)=>Math.max(a,Math.min(b,v));
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const bt=(x,c,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const R=Object.assign({outil:'stylo',c:0,e:1,fc:0,fe:1,dt:'gomme',btn:'gomme',grib:true,forme:true,doigt:false,cours:false,modele:'default',tri:true,plie:true,plein:!window.claude?.use&&matchMedia('(pointer:coarse)').matches},ls.get('cahier.reglages',{}));
+const R=Object.assign({outil:'stylo',c:0,e:1,fc:0,fe:1,dt:'gomme',btn:'gomme',grib:true,forme:true,doigt:false,cours:false,modele:'default',tri:true,plie:true,marge:true,plein:!window.claude?.use&&matchMedia('(pointer:coarse)').matches},ls.get('cahier.reglages',{}));
 if(R.outil==='claude'||R.outil==='lasso')R.outil='stylo';
 const garde=()=>ls.set('cahier.reglages',R);
 const COUL=[['#16131f','Noir'],['#1746c7','Bleu'],['#c9201f','Rouge'],['#0b7a3b','Vert'],['#8a2fb8','Violet']];
@@ -376,6 +381,10 @@ const large=()=>L/W;                               // zoom où la feuille touche
 const bandeau=()=>$('bib').hidden&&!R.plie?$('barre').offsetHeight:0;
 function taille(){const r=zone.getBoundingClientRect();if(!r.width)return;const premiere=!L,cale=premiere||Math.abs(cam.k-large())<.004;L=r.width;A=r.height;D=Math.min(devicePixelRatio||1,3);for(const c of[fond,vif]){c.width=Math.round(L*D);c.height=Math.round(A*D)}if(cale)cam.k=large();if(premiere)cadre();else borne();redessine()}
 function cadre(){cam.k=large();cam.x=0;cam.y=-bandeau()/cam.k}
+function bande(){                                 // titre et page dans la bande du haut
+  if(!document.body.classList.contains('marge'))return;const m=cam.y+A/2/cam.k;let i=0;while(i<vue.length-1&&haut(i+1)<m)i++;
+  $('b-titre').textContent=cah.titre;$('b-page').textContent=`Page ${i+1} / ${Math.max(cah.pages.length,i+1)}`;
+}
 function borne(){const lw=L/cam.k,lh=A/cam.k,tot=haut(vue.length)-G,h=-bandeau()/cam.k;cam.x=lw>=W-.01?-(lw-W)/2:bor(cam.x,0,W-lw);cam.y=tot-lh<h?h:bor(cam.y,h,tot-lh)}
 const hp=p=>p?.h||H;
 const haut=i=>{let y=0;for(let j=0;j<i;j++)y+=hp(vue[j])+G;return y};
@@ -616,7 +625,7 @@ $('s-cl').onclick=()=>{const s=sel;fermeSel();zoneClaude(s.p,s.b)};
 /* ---------- Doigts : défiler, zoomer, annuler ---------- */
 const dts=new Map();let geste=null,elan=0,tw=0,tapD=0;
 const milieu=()=>{const l=[...dts.values()];return l.length>1?[(l[0].X+l[1].X)/2,(l[0].Y+l[1].Y)/2,Math.hypot(l[0].X-l[1].X,l[0].Y-l[1].Y)]:[l[0].X,l[0].Y,0]};
-const finCam=()=>{bouge=false;if(Math.abs(cam.k/large()-1)<.06){const c=cam.y+A/2/cam.k;cam.k=large();cam.y=c-A/2/cam.k;borne()}redessine();if(cah.pages.length)ls.set('cahier.cam.'+cah.id,cam.y)};
+const finCam=()=>{bouge=false;bande();if(Math.abs(cam.k/large()-1)<.06){const c=cam.y+A/2/cam.k;cam.k=large();cam.y=c-A/2/cam.k;borne()}redessine();if(cah.pages.length)ls.set('cahier.cam.'+cah.id,cam.y)};
 function doigtPose(e){
   if(g||performance.now()-vuStylet<700||e.width>70||e.height>70)return;
   cancelAnimationFrame(elan);const[,,X,Y]=monde(e);dts.set(e.pointerId,{X,Y,X0:X,Y0:Y});
@@ -671,20 +680,24 @@ function majBarre(){
   $('g-coul').replaceChildren(...P.map(([c,n],i)=>{const b=bt('','c',()=>{if(f)R.fc=i;else R.c=i;if(R.outil!=='fluo'&&R.outil!=='stylo')choisir(f?'fluo':'stylo');garde();majBarre()});b.ariaLabel=n;b.setAttribute('aria-pressed',i===ic);const q=el('i');q.style.background=c;b.append(q);return b}));
   $('g-ep').replaceChildren(...E.map((w,i)=>{const b=bt('','e',()=>{if(f)R.fe=i;else R.e=i;garde();majBarre()});b.ariaLabel='Épaisseur '+['fine','moyenne','large'][i];b.setAttribute('aria-pressed',i===ie);const q=el('i');q.style.height=[2,4,7][i]+(f?4:0)+'px';b.append(q);return b}));
   $('cours').setAttribute('aria-pressed',R.cours);
-  const og=$('onglet');og.innerHTML=$('o-'+R.outil).innerHTML;if(R.outil==='stylo'||R.outil==='fluo'){const q=el('i');q.style.background=R.outil==='fluo'?FLUO[R.fc][0]:COUL[R.c][0];og.append(q)}
+  const og=$('onglet');og.innerHTML=$('o-'+R.outil).innerHTML;if(R.outil==='stylo'||R.outil==='fluo'){const q=el('i');q.style.background=R.outil==='fluo'?FLUO[R.fc][0]:COUL[R.c][0];og.append(q)}$('b-outil').innerHTML=og.innerHTML;bande();
   const n=vue.reduce((s,p)=>s+p.pins.filter(afaire).length,0),F=$('file');F.replaceChildren('Repères');if(n)F.append(el('b','',n));
 }
 for(const o of['stylo','fluo','gomme','lasso','claude'])$('o-'+o).onclick=()=>{choisir(o);plein()};
 $('annuler').onclick=annule;$('refaire').onclick=refaire;
 const FLECHE='<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6M6 4h12"/></svg>',EPINGLE='<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></svg>';
+// Android affiche l'heure dès qu'un trait part des 24 premiers points de l'écran, stylet compris : la feuille commence juste dessous
+function marge(){document.body.classList.toggle('marge',R.marge&&R.plie&&estPlein()&&matchMedia('(any-pointer:coarse)').matches);bande()}
 function plis(ouvre){                            // ouvre : la barre pliée se déplie jusqu'au prochain trait
   const y0=bandeau();document.body.classList.toggle('plie',R.plie);document.body.classList.toggle('ouvre',!!ouvre&&R.plie);
-  const b=$('plier'),t=R.plie?'Garder la barre ouverte':'Replier la barre';b.innerHTML=R.plie?EPINGLE:FLECHE;b.ariaLabel=b.title=t;return y0;
+  const b=$('plier'),t=R.plie?'Garder la barre ouverte':'Replier la barre';b.innerHTML=R.plie?EPINGLE:FLECHE;b.ariaLabel=b.title=t;marge();return y0;
 }
 function plier(v0){const h=()=>bandeau()/cam.k,a=h();R.plie=v0;garde();plis(false);cam.y+=a-h();borne();redessine();if(v0)avisPli()}
 function avisPli(){if(!ls.get('cahier.plivu',false)){ls.set('cahier.plivu',true);info('Barre repliée. Touche l’onglet en haut à droite pour la retrouver.',null,null,4500)}}
 $('plier').onclick=()=>plier(!R.plie);
 $('onglet').onclick=()=>{plis(true);plein()};
+$('bande').onclick=e=>{if(e.pointerType==='pen'&&!e.target.closest('button'))return;plis(true);plein()};
+addEventListener('fullscreenchange',marge);matchMedia('(display-mode:fullscreen)').addEventListener?.('change',marge);
 const estPlein=()=>!!document.fullscreenElement||matchMedia('(display-mode:fullscreen)').matches;
 let tente=false;
 function plein(){tente=true;if(R.plein&&!estPlein())document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
@@ -822,7 +835,7 @@ $('menu').onclick=panneauMenu;
 function panneauMenu(){
   panneau('menu','Gestes et réglages');
   const lig=(t,s,c)=>{const d=el('div','l'),q=el('span','',t);if(s)q.append(el('small','',s));d.append(q);if(c)d.append(c);corps.append(d);return d};
-  const inter=(k,n)=>{const b=bt('','sw',()=>{R[k]=!R[k];b.setAttribute('aria-checked',R[k]);garde()});b.setAttribute('role','switch');b.setAttribute('aria-checked',R[k]);b.ariaLabel=n;return b};
+  const inter=(k,n)=>{const b=bt('','sw',()=>{R[k]=!R[k];b.setAttribute('aria-checked',R[k]);garde();if(k==='marge')marge()});b.setAttribute('role','switch');b.setAttribute('aria-checked',R[k]);b.ariaLabel=n;return b};
   const choix=(k,o,n)=>{const s=el('select');s.id='r-'+k;s.ariaLabel=n;for(const[v0,t]of o){const q=el('option','',t);q.value=v0;s.append(q)}s.value=R[k];s.onchange=()=>{R[k]=s.value;garde()};return s};
   const enNote=$('bib').hidden;
   if(enNote){
@@ -851,6 +864,7 @@ function panneauMenu(){
   corps.append(el('h3','','Page et Claude'));
   const sf=el('select');sf.id='r-fond';sf.ariaLabel='Papier';for(const[a,b]of[['blanc','Blanc'],['carreaux','Petits carreaux'],['lignes','Lignes']]){const q=el('option','',b);q.value=a;sf.append(q)}sf.value=cah.fond;sf.onchange=()=>{cah.fond=sf.value;cache.clear();if(cah.maj)sali();redessine()};lig('Papier de cette note','',sf);
   lig('Modèle de Claude',moteur()==='partage'?'Sans clé API, c’est le modèle choisi dans l’appli Claude qui répond':'Opus pour un calcul long ou un raisonnement difficile',choix('modele',[['default','Sonnet 5.6, moyen'],['complex','Opus 5.6']],'Modèle'));
+  if(matchMedia('(any-pointer:coarse)').matches)lig('Bande fine en haut du plein écran','Le stylet peut écrire tout en haut de la feuille sans faire apparaître l’heure',inter('marge','Bande fine en haut du plein écran'));
   const r=el('div','rg');r.style.marginTop='16px';r.append(bt(estPlein()?'Quitter le plein écran':'Passer en plein écran','b',()=>{if(document.fullscreenElement){R.plein=false;garde();document.exitFullscreen()}else{R.plein=true;garde();document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>info('Plein écran refusé par cette application'))}ferme()}));corps.append(r);
   lig('Ranger mes notes automatiquement','Claude lit la matière, le chapitre et la partie du plan',inter('tri','Rangement automatique'));
   if(!enNote){const gi=el('div','rg');gi.style.marginTop='12px';gi.append(bt('Scanner depuis la galerie','b',()=>{ferme();scanne(null,true)}));corps.append(gi)}
