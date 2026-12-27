@@ -418,7 +418,7 @@ const surPage=(i)=>{const k=cam.k*D;v.setTransform(k,0,0,k,-cam.x*k,(haut(i)-cam
 const fonds=new Map(),docs=new Map();
 let pdfLib=null;const chargePdf=()=>pdfLib??=script('lib/pdf.min.js').then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js'}).catch(e=>{pdfLib=null;throw e});
 async function octets(f){                        // tablette, sinon compte
-  const l=await llit('f:'+f);if(l)return l;if(!db)throw Error('PDF absent de cet appareil');
+  const l=await llit('f:'+f);if(l)return l;if(depot()){const b=await(await gh('/contents/pdf/'+f+'.pdf',{brut:1})).arrayBuffer();await lmet('f:'+f,b);return b}if(!db)throw Error('PDF absent de cet appareil');
   const d=(await db.doc('fichiers/'+f).get()).data();if(!d?.asset)throw Error('PDF pas encore envoyé par l’autre appareil');
   const q=await fetch('/_blob/'+d.asset);if(!q.ok)throw Error('PDF injoignable');const b=await q.arrayBuffer();await lmet('f:'+f,b);fichiers.set(f,{id:f,nom:d.nom,asset:d.asset,sale:false});lmet('x:'+f,fichiers.get(f));return b;
 }
@@ -831,10 +831,10 @@ function panneauMenu(){
   }
   if(HORS){
     const dp=depot();corps.append(el('h3','','Dépôt de mes notes (GitHub)'));
-    corps.append(el('p','att',dp?'Relié à '+dp.repo+'. '+(gEtat||(ls.get('cahier.copie',0)?'Notes envoyées le '+new Date(ls.get('cahier.copie',0)).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.':'Premier envoi en cours.')):'Tes notes partent de cette tablette vers ton dépôt privé. Claude les y lit, puis renvoie leur rangement ici.'));
-    const rp=champT(dp?.repo||location.hostname.split('.')[0]+'/cahier-notes','Dépôt privé');rp.id='depot-nom';const je=el('input');je.type='password';je.id='depot-jeton';je.autocomplete='off';je.placeholder=dp?'Jeton enregistré sur cette tablette':'Colle ici le jeton GitHub';je.ariaLabel='Jeton GitHub';je.style.marginTop='8px';corps.append(rp,je);
+    corps.append(el('p','att',dp?'Relié à '+dp.repo+'. '+(gEtat||(ls.get('cahier.copie',0)?'Notes envoyées le '+new Date(ls.get('cahier.copie',0)).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.':'Premier envoi en cours.')):'Colle le même genre de jeton sur chaque appareil : tablette et PC partagent alors les mêmes notes par ton dépôt privé. Claude les y lit et renvoie leur rangement.'));
+    const rp=champT(dp?.repo||location.hostname.split('.')[0]+'/cahier-notes','Dépôt privé');rp.id='depot-nom';const je=el('input');je.type='password';je.id='depot-jeton';je.autocomplete='off';je.placeholder=dp?'Jeton enregistré sur cet appareil':'Colle ici le jeton GitHub';je.ariaLabel='Jeton GitHub';je.style.marginTop='8px';corps.append(rp,je);
     const gd=el('div','rg');gd.style.marginTop='10px';gd.append(bt(dp?'Changer le jeton':'Relier le dépôt','b'+(dp?'':' p'),async()=>{const t=je.value.trim();if(!t){je.focus();return}ls.set('cahier.depot',{repo:rp.value.trim(),jeton:t});try{const q=await gh('');if(!q.private){ls.set('cahier.depot',null);info('Ce dépôt est public. Rends-le privé avant d’y envoyer tes notes.',null,null,6000);return}info('Dépôt relié, envoi des notes…');majBib();copie(true)}catch(e){ls.set('cahier.depot',dp);info(errG(e),null,null,6000)}}));
-    if(dp)gd.append(bt('Envoyer maintenant','b',()=>copie(true)),bt('Tout récupérer','b',recupere),bt('Délier','b',()=>{ls.set('cahier.depot',null);gEtat='';panneauMenu();majBib()}));corps.append(gd);
+    if(dp)gd.append(bt('Synchroniser maintenant','b',()=>copie(true)),bt('Tout relire','b',recupere),bt('Délier','b',()=>{ls.set('cahier.depot',null);gEtat='';panneauMenu();majBib()}));corps.append(gd);
   }else corps.append(el('h3','','Où sont mes notes ?'),el('p','att','Ici, dans Claude, elles sont déjà enregistrées sur ton compte. Le dépôt GitHub se règle dans l’application installée, pas sur cette page.'));
   corps.append(el('h3','','Au stylet'));
   lig('Gribouiller pour effacer','Un zigzag serré sur les traits à supprimer',inter('grib','Gribouiller pour effacer'));
@@ -856,7 +856,7 @@ function panneauMenu(){
     const k=el('input');k.type='password';k.id='cle-api';k.autocomplete='off';k.placeholder='Clé API (facultatif)';k.ariaLabel='Clé API';k.value=ls.get('cahier.cle','');k.onchange=()=>{ls.set('cahier.cle',k.value.trim());info(k.value.trim()?'Clé enregistrée sur cette tablette':'Clé effacée')};corps.append(k);
   }
   corps.append(el('h3','','Sauvegarde et transfert'));
-  const sv=ls.get('cahier.sauve',0);corps.append(el('p','att',(sv?'Dernière sauvegarde le '+new Date(sv).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'. ':'Aucune sauvegarde pour l’instant. ')+(HORS?depot()?'Ton dépôt GitHub garde déjà une copie, ce fichier est une sécurité de plus.':'Tes notes sont sur cette tablette seulement : dépose ce fichier sur ton Drive une fois par semaine.':'Ce fichier contient dossiers, notes et PDF. Il s’ouvre dans l’application installée.')));
+  const sv=ls.get('cahier.sauve',0);corps.append(el('p','att',(sv?'Dernière sauvegarde le '+new Date(sv).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'. ':'Aucune sauvegarde pour l’instant. ')+(HORS?depot()?'Ton dépôt GitHub garde déjà une copie, ce fichier est une sécurité de plus.':'Tes notes sont sur cet appareil seulement : dépose ce fichier sur ton Drive une fois par semaine.':'Ce fichier contient dossiers, notes et PDF. Il s’ouvre dans l’application installée.')));
   const g3=el('div','rg');g3.append(bt('Tout sauvegarder','b',sauve),bt('Reprendre une sauvegarde','b',()=>$('f-zip').click()));corps.append(g3);
   corps.append(el('p','att',window.VERSION_CAHIER?'Version du '+window.VERSION_CAHIER:'Version ouverte dans Claude'));
   corps.append(el('h3','','Diagnostic du stylet'));const d=el('p','att');corps.append(d);
@@ -875,12 +875,13 @@ const sousTout=p=>sousD(p).flatMap(d=>[d,...sousTout(d.id)]);
 function arbre(){                                 // aligne les dossiers existants sur BCPST1B, sans perdre une note
   const pris=new Set(),h=t=>'b'+[...t].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7).toString(36);
   const pose=(nom,p,ch,matiere)=>{
-    let d=sousD(p).find(d=>!pris.has(d.id)&&plat(d.nom)===plat(nom))||sousD(p).find(d=>!pris.has(d.id)&&memeD(d.nom,nom));
+    let d=sousD(p).filter(d=>!pris.has(d.id)&&plat(d.nom)===plat(nom)).sort((a,b)=>a.id<b.id?-1:1)[0]||sousD(p).find(d=>!pris.has(d.id)&&memeD(d.nom,nom));
     if(!d&&matiere&&codeN(nom))d=sousTout(matiere).find(d=>!pris.has(d.id)&&codeN(d.nom)===codeN(nom));
-    if(!d){d=dossiers.get(h(ch))||{id:h(ch),lu:true};delete d.suppr;d.nom=nom;d.parent=p;saliD(d)}
+    if(!d&&dossiers.get(h(ch))?.suppr&&ls.get('cahier.arbre',0)===ARBRE_V)return null;
+    if(!d){d=dossiers.get(h(ch))||{id:h(ch),lu:true};delete d.suppr;d.nom=nom;d.parent=p;saliD(d);d.maj=1}
     else if(d.nom!==nom||(d.parent||null)!==p){d.nom=nom;d.parent=p;saliD(d)}
     pris.add(d.id);return d.id};
-  const suite=(o,p,ch,m)=>{for(const[n,x]of Array.isArray(o)?o.map(n=>[n,0]):Object.entries(o)){const id=pose(n,p,ch+'/'+n,m);if(x)suite(x,id,ch+'/'+n,m||id)}};
+  const suite=(o,p,ch,m)=>{for(const[n,x]of Array.isArray(o)?o.map(n=>[n,0]):Object.entries(o)){const id=pose(n,p,ch+'/'+n,m);if(x&&id)suite(x,id,ch+'/'+n,m||id)}};
   suite(ARBRE,null,'',null);
   for(let bouge0=true;bouge0;){                   // doublons venus d'une ancienne arborescence : on réunit, puis on retire
     bouge0=false;for(const d of [...dossiers.values()])if(!d.suppr&&!pris.has(d.id)&&/^(drive|b)/.test(d.id)){
@@ -1044,7 +1045,7 @@ function appliqueTri(c,res){                      // res : {page:{dossier,positi
     if(g[0].d){
       c.dossier=g[0].d;
       for(const q of g.slice(1)){                 // une page d'une autre matière part dans sa propre note
-        const n=neufC('');Object.assign(n,{dossier:q.d,auto:true,ta:true,fond:c.fond,cree:c.dates[q.p[0]]||c.cree,scan:c.scan,pages:q.p});
+        const n=neufC('');Object.assign(n,{id:'n'+q.p[0],dossier:q.d,auto:true,ta:true,fond:c.fond,cree:c.dates[q.p[0]]||c.cree,scan:c.scan,pages:q.p});
         for(const i of q.p)for(const k of['v','fp','etq','dates','tri','nt'])if(c[k][i]!==undefined){n[k][i]=c[k][i];if(k!=='etq')delete c[k][i];else delete c.etq[i]}
         c.pages=c.pages.filter(i=>!q.p.includes(i));c.sup.push(...q.p);n.titre=titreAuto(n);saliC(n);neufs.push(n);
       }
@@ -1099,51 +1100,83 @@ async function gh(u,o={}){
 }
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b instanceof Blob?b:new Blob([b]))});
 const errG=e=>!e?.http?'Envoi en attente du réseau':e.http===401?'Jeton GitHub refusé ou expiré':e.http===403||e.http===404?'Le jeton n’a pas accès au dépôt':'L’envoi vers GitHub a échoué ('+e.http+')';
-async function copie(forte){                      // tire le rangement fait par Claude, puis pousse ce qui a changé
+const etatVide=()=>({vu:{},p:{},c:{},im:{},tri:0});
+const triD=l=>JSON.stringify(l.map(docD).sort((a,b)=>a.id<b.id?-1:1));
+async function shaBlob(t){const E=new TextEncoder().encode(t),h=new TextEncoder().encode('blob '+E.length+'\0'),b=new Uint8Array(h.length+E.length);b.set(h);b.set(E,h.length);return[...new Uint8Array(await crypto.subtle.digest('SHA-1',b))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function rafraichis(){                      // reconstruit la note ouverte après une mise à jour venue d'un autre appareil
+  while(g)await new Promise(r=>setTimeout(r,120));
+  const fin=vue.at(-1),l=[];for(const id of cah.pages)l.push(await chercheP(cah,id));vue=[...l,cah.pages.includes(fin?.id)||!fin?neufP():fin];fermeSel();borne();titre();majBarre();redessine();
+}
+async function tire(S){                           // reçoit ce que les autres appareils et Claude ont écrit
+  let t;try{t=(await gh('/git/ref/heads/main')).object.sha}catch(e){if(e?.http===404||e?.http===409)return 0;throw e}
+  if(t===S.tete)return 0;
+  const A0=(await gh('/git/trees/'+t+'?recursive=1')).tree.filter(f=>f.type==='blob'),J=A0.filter(f=>S.vu[f.path]!==f.sha&&/^((dossiers|rangement|a-ranger)\.json|notes\/.+|pages\/.+|pdf\/.+\.json)$/.test(f.path)),R1={};let k=0,recu=0,maj=false;
+  await Promise.all(Array.from({length:6},async()=>{while(k<J.length){const f=J[k++];R1[f.path]=await(await gh('/git/blobs/'+f.sha,{brut:1})).json()}}));
+  const doubles=[],touches=new Set();
+  if(R1['dossiers.json']){for(const d of R1['dossiers.json']){const l=dossiers.get(d.id);if(!l||d.maj>l.maj){dossiers.set(d.id,{...d,sale:true,lu:true});maj=true}}S.dj=triD(R1['dossiers.json'])}
+  if(R1['a-ranger.json'])S.att=JSON.stringify(R1['a-ranger.json'].notes||[]);
+  for(const f of J)if(f.path.startsWith('pages/')){
+    const o=R1[f.path],i=o.id,m=pages.get(i),l=m||await llit('p:'+i),base=S.p[i];if(l&&!l.vide&&l.maj===o.maj){S.p[i]=o.maj;continue}
+    if(l&&!l.vide&&base!==undefined&&l.maj>base&&o.maj!==base){doubles.push(o);continue}   // écrite des deux côtés : on garde les deux
+    if(l&&!l.vide&&l.maj>o.maj)continue;
+    if(m){m.d=o.d;m.T=null;m.pins=o.pins||[];m.maj=m.ml=o.maj;delete m.vide;cache.delete(i);for(let j=pile.length;j--;)if(pile[j][0]===m)pile.splice(j,1);if(vue.includes(m))touches.add('vue')}
+    await lmet('p:'+i,{id:i,d:o.d,pins:o.pins||[],maj:o.maj,sale:false});S.p[i]=o.maj;
+  }
+  for(const f of J)if(f.path.startsWith('pdf/')){const o=R1[f.path];if(!fichiers.has(o.id)){const w={id:o.id,nom:o.nom,sale:false};fichiers.set(o.id,w);await lmet('x:'+o.id,w)}(S.f??={})[o.id]=1}
+  for(const f of J)if(f.path.startsWith('notes/')){
+    const o=formeC(R1[f.path]),l=cahiers.get(o.id);recu++;touches.add(o.id);
+    if(!l){cahiers.set(o.id,{...o,sale:true,lu:true});S.c[o.id]=o.maj;continue}
+    const ici=l.maj!==S.c[o.id]&&l.maj!==o.maj;l.sale=ici;joint(o,l);l.sale=true;if(ici)l.maj=Date.now();else{l.maj=o.maj;S.c[o.id]=o.maj}
+  }
+  for(const o of doubles){const c=vivants().find(c=>c.pages.includes(o.id));if(!c)continue;const q={...neufP(),d:o.d,T:null,pins:o.pins||[],maj:o.maj,sale:true};pages.set(q.id,q);c.pages.splice(c.pages.indexOf(o.id)+1,0,q.id);c.v[q.id]=q.maj;c.dates[q.id]=c.dates[o.id]||q.maj;c.nt[q.id]=T(q).length;if(c.fp[o.id]){c.fp[q.id]=c.fp[o.id];q.pdf={f:c.fp[o.id][0],n:c.fp[o.id][1]};q.h=c.fp[o.id][2]}c.maj=Date.now();c.sale=true;touches.add(c.id);S.p[o.id]=o.maj}
+  if(doubles.length)info('Une page modifiée sur deux appareils : les deux versions sont gardées.',null,null,5000);
+  for(const f of A0)S.vu[f.path]=f.sha;for(const p of Object.keys(S.vu))if(!A0.some(f=>f.path===p))delete S.vu[p];S.tete=t;
+  if(maj)arbre();
+  const q=R1['rangement.json'];if(q?.maj&&q.maj!==S.tri){const N=new Map();for(const[i,x]of Object.entries(q.pages||{})){const c=vivants().find(c=>c.pages.includes(i));if(c&&aTrier(c).includes(i)){if(!N.has(c))N.set(c,{});N.get(c)[i]=x}}for(const[c,x]of N)appliqueTri(c,x);S.tri=q.maj}
+  await local();await lmet('g',S);
+  if(cah.suppr||!cah.maj&&!cah.pages.length&&vivants().length)await ouvrir(vivants()[0]||neufC('Première note'));else if(touches.has(cah.id)||touches.has('vue'))await rafraichis();
+  majBib();(async()=>{for(const i of touches){const c=cahiers.get(i);if(c&&!c.suppr&&c!==cah)await mini(c)}majBib();for(const f of fichiers.values())if(!await llit('f:'+f.id))await octets(f.id).catch(()=>{})})();
+  return recu;
+}
+async function copie(forte){                      // reçoit, puis envoie ce qui a changé ici
   if(!depot()||gEnCours)return;if(!reseau()){gEtat='Envoi en attente du réseau';return}
-  gEnCours=true;
+  gEnCours=true;let recu=0;
   try{
-    await local();const S=await llit('g')||{p:{},c:{},f:{},d:0,im:{},tri:0};
-    try{const q=await(await gh('/contents/rangement.json',{brut:1})).json();if(q.maj&&q.maj!==S.tri){const N=new Map();for(const[i,x]of Object.entries(q.pages||{})){const c=vivants().find(c=>c.pages.includes(i));if(c&&aTrier(c).includes(i)){if(!N.has(c))N.set(c,{});N.get(c)[i]=x}}for(const[c,x]of N)appliqueTri(c,x);S.tri=q.maj;await local()}}catch(e){if(e?.http!==404&&e?.http!==409)throw e}
-    const F=[],suite=[];
-    const md=Math.max(0,...[...dossiers.values()].map(d=>d.maj));if(md>S.d){F.push({path:'dossiers.json',content:JSON.stringify([...dossiers.values()].map(docD))});suite.push(()=>S.d=md)}
-    for(const c of cahiers.values())if(c.maj&&c.maj!==S.c[c.id]){const m=c.maj;F.push({path:`notes/${c.id}.json`,content:JSON.stringify(docC(c))});suite.push(()=>S.c[c.id]=m);
-      for(const i of c.pages)if(c.v[i]&&S.p[i]!==c.v[i]){const v0=c.v[i],p=pages.get(i),o=p&&!p.vide?docP(p):await llit('p:'+i);if(o){F.push({path:`pages/${i}.json`,content:JSON.stringify({id:i,d:o.d,pins:o.pins,maj:o.maj})});suite.push(()=>S.p[i]=v0)}}}
-    for(const f of fichiers.values())if(!S.f[f.id]){const o=await llit('f:'+f.id);if(o){F.push({path:`pdf/${f.id}.pdf`,b64:await b64(o)});F.push({path:`pdf/${f.id}.json`,content:JSON.stringify({id:f.id,nom:f.nom})});suite.push(()=>S.f[f.id]=1)}}
-    const att=[],vu=new Set();let nb=0;           // pages à lire par Claude, en images légères
-    if(moteur()==='partage')for(const c of enAttente()){const l=aTrier(c),pg=[];for(const i of l){if(nb>=40)break;nb++;vu.add(i);const v0=(c.nt[i]||0)+1;if(S.im[i]!==v0){const p=await chercheP(c,i);if(p.vide)continue;const k=await imagePage(p,1.15),q=await new Promise(r=>k.toBlob(r,'image/webp',.7));F.push({path:`a-ranger/${i}.webp`,b64:await b64(q)});suite.push(()=>S.im[i]=v0)}pg.push({id:i,n:c.pages.indexOf(i)+1,image:`a-ranger/${i}.webp`,date:new Date(c.dates[i]||c.cree).toISOString()})}
-      if(pg.length)att.push({id:c.id,titre:c.titre,dossier:cheminT(c.dossier)||null,choisirDossier:!!c.auto,creee:new Date(c.cree).toISOString(),reperesConnus:c.pages.map((i,n)=>c.etq[i]?{n:n+1,position:c.etq[i]}:0).filter(Boolean),pages:pg})}
-    for(const i of Object.keys(S.im))if(!vu.has(i)){F.push({path:`a-ranger/${i}.webp`,sha:null});suite.push(()=>delete S.im[i])}
-    const js=JSON.stringify(att);if(js!==S.att){F.push({path:'a-ranger.json',content:JSON.stringify({maj:Date.now(),dossiers:[...dossiers.values()].filter(d=>!d.suppr).map(d=>cheminT(d.id)).sort(tri),notes:att},null,1)});suite.push(()=>S.att=js)}
-    if(F.length){await pousse(F);for(const g0 of suite)g0();await lmet('g',S)}else await lmet('g',S);
-    ls.set('cahier.copie',Date.now());gEtat='';if(!$('bib').hidden)etat('Envoyé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));if(forte)info('Notes envoyées dans '+depot().repo.split('/')[1]);
-  }catch(e){gEtat=errG(e);if(forte)info(gEtat,null,null,5000);else if(e?.http===401)etat(gEtat);if(!e?.http||e.http>=500)planifie(300000)}
+    for(let essai=0;;essai++){
+      await local();let S=await llit('g');if(!S?.vu)S=etatVide();S.f??={};recu+=await tire(S);
+      const F=[],suite=[],dj=triD([...dossiers.values()]);if(dj!==S.dj){F.push({path:'dossiers.json',content:dj});suite.push(()=>S.dj=dj)}
+      for(const c of cahiers.values())if(c.maj&&c.maj!==S.c[c.id]){const m=c.maj;F.push({path:`notes/${c.id}.json`,content:JSON.stringify(docC(c))});suite.push(()=>S.c[c.id]=m);
+        for(const i of c.pages)if(c.v[i]&&S.p[i]!==c.v[i]){const v0=c.v[i],p=pages.get(i),o=p&&!p.vide?docP(p):await llit('p:'+i);if(o){F.push({path:`pages/${i}.json`,content:JSON.stringify({id:i,d:o.d,pins:o.pins,maj:o.maj})});suite.push(()=>S.p[i]=v0)}}}
+      for(const f of fichiers.values())if(!S.f[f.id]){const o=await llit('f:'+f.id);if(o){F.push({path:`pdf/${f.id}.pdf`,b64:await b64(o)});F.push({path:`pdf/${f.id}.json`,content:JSON.stringify({id:f.id,nom:f.nom})});suite.push(()=>S.f[f.id]=1)}}
+      if(moteur()==='partage'){                   // pages à lire par Claude, en images légères
+        const att=[],vu=new Set();let nb=0;
+        for(const c of enAttente()){const l=aTrier(c),pg=[];for(const i of l){if(nb>=40)break;nb++;vu.add(i);const v0=(c.nt[i]||0)+1,u=`a-ranger/${i}.webp`;if(S.im[i]===undefined&&S.vu[u])S.im[i]=v0;if(S.im[i]!==v0){const p=await chercheP(c,i);if(p.vide)continue;const k=await imagePage(p,1.15),q=await new Promise(r=>k.toBlob(r,'image/webp',.7));F.push({path:u,b64:await b64(q)});suite.push(()=>S.im[i]=v0)}pg.push({id:i,n:c.pages.indexOf(i)+1,image:u,date:new Date(c.dates[i]||c.cree).toISOString()})}
+          if(pg.length)att.push({id:c.id,titre:c.titre,dossier:cheminT(c.dossier)||null,choisirDossier:!!c.auto,creee:new Date(c.cree).toISOString(),reperesConnus:c.pages.map((i,n)=>c.etq[i]?{n:n+1,position:c.etq[i]}:0).filter(Boolean),pages:pg})}
+        for(const u of Object.keys(S.vu)){const m=u.match(/^a-ranger\/(.+)\.webp$/);if(m&&!vu.has(m[1])){F.push({path:u,sha:null});suite.push(()=>delete S.im[m[1]])}}
+        const js=JSON.stringify(att);if(js!==(S.att??'[]')){F.push({path:'a-ranger.json',content:JSON.stringify({maj:Date.now(),dossiers:[...dossiers.values()].filter(d=>!d.suppr).map(d=>cheminT(d.id)).sort(tri),notes:att},null,1)});suite.push(()=>S.att=js)}
+      }
+      if(F.length){if(!await pousse(F,S)){if(essai<4)continue;throw{http:409}}for(const g0 of suite)g0()}
+      await lmet('g',S);break;
+    }
+    ls.set('cahier.copie',Date.now());gEtat='';if(!$('bib').hidden)etat('À jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));if(forte)info(recu?recu+(recu>1?' notes reçues':' note reçue')+', tout est à jour':'Notes envoyées dans '+depot().repo.split('/')[1]);
+  }catch(e){gEtat=errG(e);if(forte)info(gEtat,null,null,5000);else if(e?.http===401)etat(gEtat);if(!e?.http||e.http>=500||e.http===409)planifie(300000)}
   gEnCours=false;if(ouvert==='menu'&&forte)panneauMenu();
 }
-async function pousse(F){
-  let t;try{t=await gh('/git/ref/heads/main')}catch(e){if(e?.http!==409&&e?.http!==404)throw e;await gh('/contents/README.md',{m:'PUT',b:{message:'Début',content:btoa('Copie automatique du cahier.')}});t=await gh('/git/ref/heads/main')}
+async function pousse(F,S){                       // faux si un autre appareil vient d'écrire : on relit d'abord
+  let t;try{t=(await gh('/git/ref/heads/main')).object.sha}catch(e){if(e?.http!==409&&e?.http!==404)throw e;await gh('/contents/README.md',{m:'PUT',b:{message:'Début',content:btoa('Notes du cahier.')}});return false}
+  if(t!==S.tete)return false;
   for(const f of F)if(f.b64&&!f.sha){f.sha=(await gh('/git/blobs',{m:'POST',b:{content:f.b64,encoding:'base64'}})).sha;delete f.b64}
   for(let i=0;i<F.length;i+=80){                  // par paquets, un enregistrement chacun
-    const lot=F.slice(i,i+80).map(f=>({path:f.path,mode:'100644',type:'blob',...('content'in f?{content:f.content}:{sha:f.sha})}));
-    for(let essai=0;;essai++){
-      const c=await gh('/git/commits/'+t.object.sha);let ar;
-      try{ar=await gh('/git/trees',{m:'POST',b:{base_tree:c.tree.sha,tree:lot}})}catch(e){if(e?.http!==422||essai)throw e;for(let k=lot.length;k--;)if(lot[k].sha===null)lot.splice(k,1);if(!lot.length)break;continue}
-      const n=await gh('/git/commits',{m:'POST',b:{message:'Copie du '+new Date().toLocaleString('fr-FR'),tree:ar.sha,parents:[t.object.sha]}});
-      try{t=await gh('/git/refs/heads/main',{m:'PATCH',b:{sha:n.sha}});break}catch(e){if(e?.http!==422||essai>2)throw e;t=await gh('/git/ref/heads/main')}
-    }
+    const l=F.slice(i,i+80),c=await gh('/git/commits/'+t),ar=await gh('/git/trees',{m:'POST',b:{base_tree:c.tree.sha,tree:l.map(f=>({path:f.path,mode:'100644',type:'blob',...('content'in f?{content:f.content}:{sha:f.sha})}))}}),n=await gh('/git/commits',{m:'POST',b:{message:'Notes du '+new Date().toLocaleString('fr-FR'),tree:ar.sha,parents:[t]}});
+    try{await gh('/git/refs/heads/main',{m:'PATCH',b:{sha:n.sha}})}catch(e){if(e?.http===422||e?.http===409)return false;throw e}
+    t=S.tete=n.sha;for(const f of l)if(f.sha===null)delete S.vu[f.path];else S.vu[f.path]=f.sha||await shaBlob(f.content);await lmet('g',S);
   }
+  return true;
 }
-async function recupere(){                        // tout reprendre depuis le dépôt, sur un appareil neuf par exemple
-  info('Lecture du dépôt…',null,null,120000);
-  try{
-    const A0=(await gh('/git/trees/main?recursive=1')).tree,lis=async f=>(await gh('/git/blobs/'+f.sha,{brut:1})),o={dossiers:[],cahiers:[],pages:[],fichiers:[]},J=A0.filter(f=>/^(dossiers\.json|notes\/.*|pages\/.*|pdf\/.*\.json)$/.test(f.path));let k=0;
-    await Promise.all(Array.from({length:6},async()=>{while(k<J.length){const f=J[k++],v0=await(await lis(f)).json();if(f.path==='dossiers.json')o.dossiers=v0;else if(f.path.startsWith('notes/'))o.cahiers.push(v0);else if(f.path.startsWith('pages/'))o.pages.push(v0);else o.fichiers.push(v0)}}));
-    await reprend(o,async id=>{const f=A0.find(f=>f.path===`pdf/${id}.pdf`);return f?(await lis(f)).arrayBuffer():null});
-  }catch(e){info(errG(e),null,null,5000)}
-}
+async function recupere(){await lmet('g',null);info('Lecture du dépôt…',null,null,60000);copie(true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)copie();else planifie(1500)});
 addEventListener('online',()=>{planifie(2000);trie()});
-setInterval(()=>{if(!document.hidden)planifie(1000)},600000);
+setInterval(()=>{if(!document.hidden)copie()},60000);
 
 /* ---------- Scanner ---------- */
 let sc=null;
@@ -1213,7 +1246,7 @@ const theme=()=>{fondB=null;redessine()};
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 plis(false);taille();majBarre();demarrer();
-window.__cahier={get etat(){return{vue,cah,cam,R,pile,sel,cahiers,pages,dossiers,fichiers,fonds}},aTrier,appliqueTri,nomPage,titreAuto,copie,coins,redresse,arbre,dossierPour,pagesD,code,decode,forme,gribouillis};
+window.__cahier={get etat(){return{vue,cah,cam,R,pile,sel,cahiers,pages,dossiers,fichiers,fonds}},aTrier,appliqueTri,nomPage,titreAuto,copie,coins,redresse,sali,arbre,dossierPour,pagesD,code,decode,forme,gribouillis};
 }
 </script>
 </body>
