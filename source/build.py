@@ -1,4 +1,4 @@
-import os,glob,hashlib,json
+import os,glob,hashlib,json,datetime,zoneinfo
 import cairosvg
 # Fabrique l'application installable à la racine du dépôt, à partir de source/index.html.
 src=os.path.dirname(os.path.abspath(__file__));out=os.path.dirname(src)
@@ -8,9 +8,14 @@ tete='''<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">'''
 assert h.count('<!--APPLI-->')==1
-h=h.replace('<!--APPLI-->',tete)
+d=datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Paris'));mois='janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split()
+h=h.replace('<!--APPLI-->',tete+f"\n<script>window.VERSION_CAHIER='{d.day} {mois[d.month-1]}, {d.hour} h {d.minute:02d}'</script>")
 fin='''<script>
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker'in navigator){
+  let avant=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const v=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)v()});setInterval(v,1800000)});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)dispatchEvent(new Event('cahier-maj'));avant=true});
+}
 navigator.storage?.persist?.();
 </script>
 </body>'''

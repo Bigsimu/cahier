@@ -123,6 +123,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   </style>
   <style>
   #bib{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;background:var(--bureau);color:#eef6f1;z-index:4;padding:20px max(24px,3vw) 60px}
+  #arb{display:none}
+  @media(min-width:900px){#bib{padding-left:324px}#arb{display:block;position:fixed;top:52px;left:0;bottom:0;width:300px;overflow-y:auto;overscroll-behavior:contain;background:#071b13;padding:12px 8px 40px}}
+  #arb div{display:flex;align-items:center;border-radius:9px}#arb div[data-ici]{background:#1f5a44}
+  #arb button{min-height:42px;text-align:left}#arb .f{flex:none;width:34px;padding:0;display:grid;place-items:center;color:#a8c9b8}#arb .f svg{width:17px;height:17px;transition:transform .15s}#arb .f[aria-expanded=true] svg{transform:rotate(90deg)}
+  #arb .n{flex:1;padding:6px 6px 6px 2px;font-size:15px;line-height:1.25;display:flex;gap:8px;align-items:center}#arb .n b{margin-left:auto;font-size:13px;color:#a8c9b8;font-weight:600}#arb .m{font-weight:700}
+  #lien{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:#3b2413;border-radius:12px;padding:10px 12px 10px 18px;margin-bottom:26px;max-width:900px}#lien span{flex:1 1 280px}#lien button{background:var(--cl);padding:0 18px;font-weight:600}
   #fil{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:-10px}
   #fil button{padding:0 10px;color:#a8c9b8;font-size:17px}#fil button:last-child{color:#fff;font-weight:700;font-size:26px;letter-spacing:-.01em}
   #acts{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 26px}
@@ -148,8 +154,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   
   </style>
   <section id="bib" aria-label="Bibliothèque" hidden>
+    <nav id="arb" aria-label="Dossiers"></nav>
     <nav id="fil" aria-label="Emplacement"></nav>
     <div id="acts"></div>
+    <div id="lien" hidden></div>
     <div id="dos"></div>
     <h2 id="nts-t"></h2>
     <div id="nts"></div>
@@ -338,7 +346,7 @@ async function demarrer(){
   const ici=cahiers.get(ls.get('cahier.ici',''));
   await ouvrir(ici&&!ici.suppr?ici:vivants()[0]||neufC('Première note'));
   if(ls.get('cahier.vue','bib')==='bib'||!cah.maj)bib();
-  if(HORS){dbDit=true;etat('Enregistré');majBib();planifie(2000);trie();return}
+  if(HORS){dbDit=true;arbreAuBesoin();etat('Enregistré');majBib();planifie(2000);trie();return}
   [db,assets]=await Promise.all([window.claude.use('db'),window.claude.use('assets')]);dbDit=true;
   if(!db){etat('Sur la tablette seulement');return}
   try{
@@ -350,7 +358,7 @@ async function demarrer(){
     const v=vivants();while(g)await new Promise(r=>setTimeout(r,120));
     if((!cah.maj&&!cah.pages.length&&v.length)||cah.suppr)await ouvrir(v[0]||neufC('Première note'));
     else await rejoint(cah);
-    majBib();envoyer();
+    arbreAuBesoin();majBib();envoyer();
   }catch{etat('Compte injoignable, notes gardées sur la tablette')}
 }
 
@@ -698,11 +706,12 @@ const CONS={
   indice:`Donne UN seul indice, le plus petit qui débloque, en deux phrases au plus. Tu ne donnes ni la réponse, ni le résultat, ni la méthode complète, même s'il insiste. Termine par une question précise qui le fait avancer d'un pas.`};
 const ERR={rate_limited:'Limite atteinte pour le moment. Le repère reste sur la page, réessaie plus tard.',not_granted:'L’accès à Claude a été refusé pour cette page. Recharge-la pour l’autoriser.',sampling_disabled:'Claude n’est pas disponible sur ce compte.',images_unavailable:'Cette vue ne peut pas envoyer d’images. Ouvre le cahier dans le navigateur.',session_expired:'Session expirée : reconnecte-toi à Claude.',reseau:'Pas de réseau. Le repère reste sur la page.',cle:'Clé API refusée. Vérifie-la dans les réglages.',credit:'Crédit API épuisé sur ton compte Anthropic.',refused:'Claude a décliné cette demande. Reformule la question.'};
 let sample=null,limites=null;
+const MODELE=()=>R.modele==='complex'?{modelTier:'complex'}:{modelTier:'default',model:'claude-sonnet-5-6',effort:'medium'};
 const moteur=()=>!HORS?'claude':ls.get('cahier.cle','')?'cle':'partage';
 async function parCle(msgs,o){const im=o.images;                 // application installée, avec la clé API de l'utilisateur
   const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)}),M=msgs.map(m=>({...m}));
   M.at(-1).content=[...await Promise.all(im.map(async b=>({type:'image',source:{type:'base64',media_type:'image/png',data:await b64(b)}}))),{type:'text',text:M.at(-1).content}];
-  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':ls.get('cahier.cle',''),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:R.modele==='complex'?'claude-opus-5-6':'claude-sonnet-5-6',max_tokens:4000,stream:true,messages:M})})}
+  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':ls.get('cahier.cle',''),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({...(R.modele==='complex'?{model:'claude-opus-5-6'}:{model:'claude-sonnet-5-6',output_config:{effort:'medium'}}),max_tokens:6000,stream:true,messages:M})})}
   catch(e){throw{code:o.signal.aborted?'cancelled':'reseau'}}
   if(!r.ok){const t=(await r.text().catch(()=>'')).slice(0,400);throw{code:r.status===401||r.status===403?'cle':/credit/i.test(t)?'credit':r.status===429?'rate_limited':'upstream_error'}}
   const l=r.body.getReader(),d=new TextDecoder();let t='',buf='',fin='';
@@ -749,7 +758,7 @@ async function demander(q,p,texte){
     const api=moteur()==='cle';await dispo;if(ctl.signal.aborted)throw{code:'cancelled'};if(!api&&!sample)throw{code:'absent'};
     if(!api&&!limites?.images)throw{code:'images_unavailable'};
     let im=await images(q,p);if(!api)im=im.slice(0,limites.images.maxCount);
-    const r=await(api?parCle:sample)([{role:'user',content:REGLES+'\n\nConsigne pour cette zone : '+CONS[q.mode]},...q.fil.map(m=>({role:m.r,content:m.t}))],{images:im,modelTier:R.modele,cache:false,signal:ctl.signal,onText:({text})=>{et.t=text;montre(q,p,true)}});
+    const r=await(api?parCle:sample)([{role:'user',content:REGLES+'\n\nConsigne pour cette zone : '+CONS[q.mode]},...q.fil.map(m=>({role:m.r,content:m.t}))],{images:im,...MODELE(),cache:false,signal:ctl.signal,onText:({text})=>{et.t=text;montre(q,p,true)}});
     q.fil.push({r:'assistant',t:r.text+(r.truncated?'\n\n*(réponse coupée)*':'')});
   }catch(e){
     code=e?.code||'upstream_error';q.fil.pop();
@@ -820,6 +829,13 @@ function panneauMenu(){
     g1.append(bt('Insérer une page blanche après','b',()=>{ajoutePages([{}],pageVue());ferme()}),bt('Insérer un PDF après','b',()=>{cible=pageVue();$('f-pdf').click()}),bt('Scanner une page après','b',()=>{const i=pageVue();ferme();scanne(i)}),bt('Supprimer cette page','b',()=>{retirePage(pageVue());ferme()}));corps.append(g1);
     corps.append(el('h3','','Cette note'));const g2=el('div','rg');g2.append(bt('Renommer ou déplacer','b',()=>panneauNote(cah)),bt(HORS?'Télécharger en PDF':'Exporter en PDF','b',()=>pdf()));if(HORS&&navigator.canShare)g2.append(bt('Envoyer le PDF au Drive','b',()=>pdf(true)));corps.append(g2);
   }
+  if(HORS){
+    const dp=depot();corps.append(el('h3','','Dépôt de mes notes (GitHub)'));
+    corps.append(el('p','att',dp?'Relié à '+dp.repo+'. '+(gEtat||(ls.get('cahier.copie',0)?'Notes envoyées le '+new Date(ls.get('cahier.copie',0)).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.':'Premier envoi en cours.')):'Tes notes partent de cette tablette vers ton dépôt privé. Claude les y lit, puis renvoie leur rangement ici.'));
+    const rp=champT(dp?.repo||location.hostname.split('.')[0]+'/cahier-notes','Dépôt privé');rp.id='depot-nom';const je=el('input');je.type='password';je.id='depot-jeton';je.autocomplete='off';je.placeholder=dp?'Jeton enregistré sur cette tablette':'Colle ici le jeton GitHub';je.ariaLabel='Jeton GitHub';je.style.marginTop='8px';corps.append(rp,je);
+    const gd=el('div','rg');gd.style.marginTop='10px';gd.append(bt(dp?'Changer le jeton':'Relier le dépôt','b'+(dp?'':' p'),async()=>{const t=je.value.trim();if(!t){je.focus();return}ls.set('cahier.depot',{repo:rp.value.trim(),jeton:t});try{const q=await gh('');if(!q.private){ls.set('cahier.depot',null);info('Ce dépôt est public. Rends-le privé avant d’y envoyer tes notes.',null,null,6000);return}info('Dépôt relié, envoi des notes…');majBib();copie(true)}catch(e){ls.set('cahier.depot',dp);info(errG(e),null,null,6000)}}));
+    if(dp)gd.append(bt('Envoyer maintenant','b',()=>copie(true)),bt('Tout récupérer','b',recupere),bt('Délier','b',()=>{ls.set('cahier.depot',null);gEtat='';panneauMenu();majBib()}));corps.append(gd);
+  }else corps.append(el('h3','','Où sont mes notes ?'),el('p','att','Ici, dans Claude, elles sont déjà enregistrées sur ton compte. Le dépôt GitHub se règle dans l’application installée, pas sur cette page.'));
   corps.append(el('h3','','Au stylet'));
   lig('Gribouiller pour effacer','Un zigzag serré sur les traits à supprimer',inter('grib','Gribouiller pour effacer'));
   lig('Double tap de la pointe','Deux touches rapides au même endroit',choix('dt',[['gomme','Stylo / gomme'],['fluo','Stylo / surligneur'],['couleur','Couleur suivante'],['claude','Entourer pour Claude'],['non','Rien']],'Double tap'));
@@ -830,26 +846,53 @@ function panneauMenu(){
   lig('Écrire au doigt','À activer seulement sans stylet',inter('doigt','Écrire au doigt'));
   corps.append(el('h3','','Page et Claude'));
   const sf=el('select');sf.id='r-fond';sf.ariaLabel='Papier';for(const[a,b]of[['blanc','Blanc'],['carreaux','Petits carreaux'],['lignes','Lignes']]){const q=el('option','',b);q.value=a;sf.append(q)}sf.value=cah.fond;sf.onchange=()=>{cah.fond=sf.value;cache.clear();if(cah.maj)sali();redessine()};lig('Papier de cette note','',sf);
-  lig('Modèle de Claude','Le plus capable réfléchit plus longtemps et consomme plus',choix('modele',[['default','Équilibré'],['complex','Le plus capable']],'Modèle'));
+  lig('Modèle de Claude',moteur()==='partage'?'Sans clé API, c’est le modèle choisi dans l’appli Claude qui répond':'Opus pour un calcul long ou un raisonnement difficile',choix('modele',[['default','Sonnet 5.6, moyen'],['complex','Opus 5.6']],'Modèle'));
   const r=el('div','rg');r.style.marginTop='16px';r.append(bt(estPlein()?'Quitter le plein écran':'Passer en plein écran','b',()=>{if(document.fullscreenElement){R.plein=false;garde();document.exitFullscreen()}else{R.plein=true;garde();document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>info('Plein écran refusé par cette application'))}ferme()}));corps.append(r);
   lig('Ranger mes notes automatiquement','Claude lit la matière, le chapitre et la partie du plan',inter('tri','Rangement automatique'));
   if(!enNote){const gi=el('div','rg');gi.style.marginTop='12px';gi.append(bt('Scanner depuis la galerie','b',()=>{ferme();scanne(null,true)}));corps.append(gi)}
   if(HORS){
-    const dp=depot();corps.append(el('h3','','Copie automatique et rangement par Claude'));
-    corps.append(el('p','att',dp?(gEtat||(ls.get('cahier.copie',0)?'Dernière copie le '+new Date(ls.get('cahier.copie',0)).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.':'Première copie en cours.')):'Tes notes partent seules dans un dépôt GitHub privé, et Claude vient y lire les pages à ranger.'));
-    const rp=champT(dp?.repo||location.hostname.split('.')[0]+'/cahier-notes','Dépôt privé');rp.id='depot-nom';const je=el('input');je.type='password';je.id='depot-jeton';je.autocomplete='off';je.placeholder=dp?'Jeton enregistré sur cette tablette':'Jeton GitHub';je.ariaLabel='Jeton GitHub';je.style.marginTop='8px';corps.append(rp,je);
-    const gd=el('div','rg');gd.style.marginTop='10px';gd.append(bt(dp?'Remplacer le jeton':'Activer la copie','b',async()=>{const t=je.value.trim();if(!t){je.focus();return}ls.set('cahier.depot',{repo:rp.value.trim(),jeton:t});try{const q=await gh('');if(!q.private){ls.set('cahier.depot',null);info('Ce dépôt est public. Rends-le privé avant d’y copier tes notes.',null,null,6000);return}info('Copie activée');copie(true)}catch(e){ls.set('cahier.depot',dp);info(errG(e),null,null,6000)}}));
-    if(dp)gd.append(bt('Copier maintenant','b',()=>copie(true)),bt('Tout récupérer','b',recupere),bt('Arrêter','b',()=>{ls.set('cahier.depot',null);gEtat='';panneauMenu()}));corps.append(gd);
     corps.append(el('h3','','Claude dans l’application'));
     corps.append(el('p','att','Sans clé, « entourer » envoie la zone à l’appli Claude et utilise ton abonnement. Avec une clé API Anthropic, la réponse s’affiche ici, mais elle est facturée à part. La clé reste sur cette tablette.'));
     const k=el('input');k.type='password';k.id='cle-api';k.autocomplete='off';k.placeholder='Clé API (facultatif)';k.ariaLabel='Clé API';k.value=ls.get('cahier.cle','');k.onchange=()=>{ls.set('cahier.cle',k.value.trim());info(k.value.trim()?'Clé enregistrée sur cette tablette':'Clé effacée')};corps.append(k);
   }
   corps.append(el('h3','','Sauvegarde et transfert'));
-  const sv=ls.get('cahier.sauve',0);corps.append(el('p','att',(sv?'Dernière sauvegarde le '+new Date(sv).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'. ':'Aucune sauvegarde pour l’instant. ')+(HORS?depot()?'La copie automatique est active, ce fichier est une sécurité de plus.':'Tes notes sont sur cette tablette seulement : dépose ce fichier sur ton Drive une fois par semaine.':'Ce fichier contient dossiers, notes et PDF. Il s’ouvre dans l’application installée.')));
+  const sv=ls.get('cahier.sauve',0);corps.append(el('p','att',(sv?'Dernière sauvegarde le '+new Date(sv).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'. ':'Aucune sauvegarde pour l’instant. ')+(HORS?depot()?'Ton dépôt GitHub garde déjà une copie, ce fichier est une sécurité de plus.':'Tes notes sont sur cette tablette seulement : dépose ce fichier sur ton Drive une fois par semaine.':'Ce fichier contient dossiers, notes et PDF. Il s’ouvre dans l’application installée.')));
   const g3=el('div','rg');g3.append(bt('Tout sauvegarder','b',sauve),bt('Reprendre une sauvegarde','b',()=>$('f-zip').click()));corps.append(g3);
+  corps.append(el('p','att',window.VERSION_CAHIER?'Version du '+window.VERSION_CAHIER:'Version ouverte dans Claude'));
   corps.append(el('h3','','Diagnostic du stylet'));const d=el('p','att');corps.append(d);
   const m=()=>{if(ouvert!=='menu')return;d.textContent=diag.type?`Stylet détecté. Pression ${diag.pmax>diag.pmin+.05?'variable ('+Math.round(diag.pmin*100)+' à '+Math.round(diag.pmax*100)+' %)':'constante'}. ${diag.hz?diag.hz+' points par seconde. ':''}Bouton ${diag.b?'reçu par la page':'pas encore vu'}.`:'Écris quelques lettres au stylet, le résultat s’affiche ici.';setTimeout(m,600)};m();
 }
+/* ---------- Dossiers repris de BCPST1B ---------- */
+const ARBRE_V=1,ARBRE={
+  SVT:{'Cahier de schéma':0,'COURS svt':['CH01 - Complément','CH01 - Regards sur un organisme Angiosperme - une Fabacée','CH02 - Regards sur un organisme Métazoaire - un Bovidé','CH03 - Complément','CH03 - La structure de la planète Terre','CH04 - Les constituants du vivant','CH05 - La dynamique des enveloppes internes','CH06 - Les contextes géodynamiques','CH07 - Oses et polyosides','CH08 - Les lipides','CH09 - Acides aminés et protéines'],'DS svt':['DS1 - Produire sa propre matière et sa propre énergie en milieu aérien - l\'exemple de la prairie pâturée','DS2 - La paroi des végétaux - Géologie de Mars'],'Fiche méthode':['FM5 étymologie','FM5bis synthèse','FM9 sujet de documents','FM9bis sujet de synthèse'],'Fiche technique':0,'KHOLLES svt':['Remarques du prof après colle','Tableaux de colle'],'TP-COURS svt':['TP01 - Etude florale','TP02 - Organisation strcturale et fonctionelle de la cellule 1','TP03 - Organisation structurale et fonctionnelle de la cellule 2','TP04 - La Moule','TP05 - Le Criquet','TP06-07 - Étude de la Souris','TP08-09 - Histoire d\'un océan','TP10 - Étude d\'un poisson téléostéen','TP11-12 - Histologie végétale']},
+  MATHS:{'COURS maths':0,'DM maths':0,'DS maths':0,'EXERCICES maths':0,'INTERROS maths':0,'KHOLLES maths':0},
+  'PHYSIQUE-CHIMIE':{'COURS pc':['AEM1 - Structure électronique des atomes','AEM2 - Structure électronique des molécules et des ions polyatomiques','ELEC1 - Signaux électriques en régime stationnaire','ICO1 - Entités chimiques organiques - familles fonctionnelles et caractérisations','ICO2 - Isomérie et stéréoisomérie en chimie organique','SIG1 - Propagation d\'un signal physique','SIG2 - Propagation de la lumière','THERMO1 - Système thermodynamique et équilibre','THERMO2 - Différents états de la matière','THERMO3 - Changements d\'état et corps pur diphasé','THERMO4 - Bilans d\'énergie pour un système thermodynamique','TRC1 - Évolution d\'un système chimique','TRC2 - Réactions acido-basiques','TRC3 - Réactions d\'oxydoréduction'],'DM pc':0,'DS pc':0,'EXERCICES pc':['TD0','TD AEM1','TD AEM2','TD ELEC1','TD ICO1','TD SIG1','TD SIG2','TD THERMO3'],'INTERROS pc':0,'KHOLLES pc':0,'TP-COURS pc':['TPC2 - Avancement et constante d\'équilibre']},
+  'HUMANITÉS':['Dissertation Quignard - Platon, Zola, Woolf','Zola - L Œuvre'],'OLYMPIADE CHIMIE':['Séance 01 - 2026-11-21 - Bases de chimie organique'],ANGLAIS:0,Concours:['Agro-Veto','ENS','G2E'],'Exercices accompagnés':0};
+const nu=n=>plat(n).replace(/[-_]/g,' ').replace(/ (svt|pc|maths)$/,'').replace(/s$/,'').replace(/\s+/g,' ').trim();
+const codeN=n=>{const m=plat(n).match(/^((?:td )?[a-z]+ ?\d+(?:-\d+)?(?:bis)?)(?![a-z])/);return m?m[1].replace(/ /g,'')+(/complement/.test(plat(n))?'+':''):''};
+const memeD=(a,b)=>plat(a)===plat(b)||nu(a)===nu(b)||!!codeN(a)&&codeN(a)===codeN(b);
+const sousTout=p=>sousD(p).flatMap(d=>[d,...sousTout(d.id)]);
+function arbre(){                                 // aligne les dossiers existants sur BCPST1B, sans perdre une note
+  const pris=new Set(),h=t=>'b'+[...t].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7).toString(36);
+  const pose=(nom,p,ch,matiere)=>{
+    let d=sousD(p).find(d=>!pris.has(d.id)&&plat(d.nom)===plat(nom))||sousD(p).find(d=>!pris.has(d.id)&&memeD(d.nom,nom));
+    if(!d&&matiere&&codeN(nom))d=sousTout(matiere).find(d=>!pris.has(d.id)&&codeN(d.nom)===codeN(nom));
+    if(!d){d=dossiers.get(h(ch))||{id:h(ch),lu:true};delete d.suppr;d.nom=nom;d.parent=p;saliD(d)}
+    else if(d.nom!==nom||(d.parent||null)!==p){d.nom=nom;d.parent=p;saliD(d)}
+    pris.add(d.id);return d.id};
+  const suite=(o,p,ch,m)=>{for(const[n,x]of Array.isArray(o)?o.map(n=>[n,0]):Object.entries(o)){const id=pose(n,p,ch+'/'+n,m);if(x)suite(x,id,ch+'/'+n,m||id)}};
+  suite(ARBRE,null,'',null);
+  for(let bouge0=true;bouge0;){                   // doublons venus d'une ancienne arborescence : on réunit, puis on retire
+    bouge0=false;for(const d of [...dossiers.values()])if(!d.suppr&&!pris.has(d.id)&&/^(drive|b)/.test(d.id)){
+      const m=chemin(d.id)[0],x=[...pris].map(i=>dossiers.get(i)).find(x=>memeD(x.nom,d.nom)&&(m===d?!x.parent:x.parent&&memeD(chemin(x.id)[0].nom,m.nom)));
+      if(x){for(const k of sousD(d.id)){k.parent=x.id;saliD(k)}for(const c of notesD(d.id)){c.dossier=x.id;saliC(c)}}
+      if(!sousD(d.id).length&&!notesD(d.id).length){d.suppr=true;saliD(d);bouge0=true}
+    }
+  }
+  ls.set('cahier.arbre',ARBRE_V);
+}
+const arbreAuBesoin=()=>{if(ls.get('cahier.arbre',0)!==ARBRE_V){arbre();majBib();titre()}};
+
 /* ---------- Bibliothèque : dossiers et notes ---------- */
 let ou=ls.get('cahier.dossier',null),filtre='';
 const D0=id=>{const d=id&&dossiers.get(id);return d&&!d.suppr?d:null};
@@ -861,16 +904,25 @@ const compte=id=>notesD(id).length+sousD(id).reduce((n,d)=>n+compte(d.id),0);
 function titre(){$('cah-t').textContent=$('bib').hidden?cah.titre:'Mes cours';$('cah-d').textContent=$('bib').hidden?chemin(cah.dossier).map(d=>d.nom).join(' / ')||'Sans dossier':''}
 const montreNote=()=>{$('bib').hidden=true;document.body.classList.remove('bib');ls.set('cahier.vue','note');plis(!ls.get('cahier.plivu2',false));ls.set('cahier.plivu2',true);titre();majBarre();taille()};
 function bib(){if(cah?.maj&&$('bib').hidden)mini(cah).then(majBib);fermeSel();ferme();$('bib').hidden=false;document.body.classList.add('bib');ls.set('cahier.vue','bib');titre();majBib();trie();planifie(2500)}
-$('cah').onclick=()=>{if($('bib').hidden){ou=D0(cah.dossier)?.id||null;ls.set('cahier.dossier',ou);bib()}else if(cah.maj)montreNote()};
+$('cah').onclick=()=>{if($('bib').hidden){ou=D0(cah.dossier)?.id||null;ls.set('cahier.dossier',ou);for(const d of chemin(ou))plies.add(d.id);bib()}else if(cah.maj)montreNote()};
 async function mini(c){                           // aperçu de la première page
   try{const p=c===cah?vue[0]:await chercheP(c,c.pages[0]);if(!p||p.vide)return;const e=.36;await fondNet(p,e).catch(()=>{});const u=photo(p,[0,0,W,Math.min(hp(p),W*1.18)],e).toDataURL('image/webp',.75);if(c!==cah)fonds.delete(p.id);await lmet('m:'+c.id,u)}catch{}
 }
-const va2=id=>{plein();ou=id;filtre='';ls.set('cahier.dossier',id);majBib();$('bib').scrollTop=0};
+const va2=id=>{plein();ou=id;for(const d of chemin(D0(id)?.parent))plies.add(d.id);filtre='';ls.set('cahier.dossier',id);majBib();$('bib').scrollTop=0};
 const POINTS='<svg viewBox="0 0 24 24"><path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="3"/></svg>';
 const points=(n,f)=>{const b=bt('','pt',f);b.innerHTML=POINTS;b.ariaLabel='Actions pour '+n;return b};
 async function nouvelle(){plein();const n=neufC(titreDate());n.ta=true;n.dossier=ou;n.auto=!ou;await ouvrir(n);sali();ferme();montreNote()}
+let plies=new Set(ls.get('cahier.ouverts',[]));
+function majArb(){                                // dossiers dépliables, dans l'ordre du PC
+  const A0=$('arb'),y=A0.scrollTop,ici=new Set(chemin(ou).map(d=>d.id)),l=[];
+  const lig=(id,nom,niv,n,enf)=>{const d=el('div');d.style.paddingLeft=niv*17+'px';if(id===ou)d.dataset.ici='';const f0=enf?bt('','f',()=>{plies.has(id)?plies.delete(id):plies.add(id);ls.set('cahier.ouverts',[...plies]);majArb()}):el('span','f');if(enf){f0.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';f0.ariaLabel='Déplier '+nom;f0.ariaExpanded=plies.has(id)}const b=bt('','n'+(niv?'':' m'),()=>{if(id&&enf)plies.add(id);ls.set('cahier.ouverts',[...plies]);va2(id)});b.append(el('span','',nom));if(n)b.append(el('b','',n));d.append(f0,b);l.push(d)};
+  lig(null,notesD(null).length?'À ranger':'Mes cours',0,notesD(null).length,false);
+  const f=(p,niv)=>{for(const d of sousD(p)){const e=sousD(d.id).length>0;lig(d.id,d.nom,niv,compte(d.id),e);if(e&&(plies.has(d.id)))f(d.id,niv+1)}};f(null,0);
+  A0.replaceChildren(...l);A0.scrollTop=y;
+}
 function majBib(){
-  if($('bib').hidden)return;if(ou&&!D0(ou))ou=null;titre();
+  if($('bib').hidden)return;if(ou&&!D0(ou))ou=null;titre();majArb();
+  const li=$('lien');li.hidden=!HORS||!!depot();if(!li.hidden)li.replaceChildren(el('span','','Tes notes ne sont que sur cet appareil. Relie ton dépôt cahier-notes pour les sauvegarder et les faire ranger.'),bt('Relier','',()=>{panneauMenu();$('depot-jeton').scrollIntoView({block:'center'});$('depot-jeton').focus()}));
   const f=$('fil');f.replaceChildren();[{id:null,nom:'Mes cours'},...chemin(ou)].forEach((d,i)=>{if(i)f.append(el('span','','/'));f.append(bt(d.nom,'',()=>va2(d.id)))});
   if(!$('cherche')){const i=el('input');i.type='text';i.id='cherche';i.placeholder='Chercher une note';i.ariaLabel='Chercher une note';i.oninput=()=>{filtre=i.value.trim();majBib()};
     $('acts').append(bt('Nouvelle note','p',nouvelle),bt('Scanner','',()=>scanne(null)),bt('Importer des PDF','',()=>{cible=null;$('f-pdf').click()}),bt('Nouveau dossier','',()=>panneauDossier(null)),i)}
@@ -881,15 +933,14 @@ function majBib(){
   $('nts').replaceChildren(...ns.map(c=>{const e=el('div','nt'),va=async()=>{plein();b.disabled=true;if(c!==cah)await ouvrir(c);montreNote()},b=bt('','',va),l=el('div'),t=el('span','',c.titre);t.onclick=va;b.ariaLabel='Ouvrir '+c.titre;llit('m:'+c.id).then(u=>{if(u){const i=new Image();i.alt='';i.src=u;b.append(i)}});
     t.append(el('small','',q?chemin(c.dossier).map(o=>o.nom).join(' / ')||'Sans dossier':datesC(c)+(c.pages.length>1?', '+c.pages.length+' pages':'')));if(!q&&!D0(c.dossier)&&c.auto)t.append(el('small','at',c.doute&&!aTrier(c).length?'Claude hésite : '+c.doute:aTrier(c).length?'Rangement en attente':'Écris la matière en haut'));l.append(t,points(c.titre,()=>panneauNote(c)));e.append(b,l);return e}));
   $('nts-t').textContent=!ou&&!q&&ns.length?ns.some(c=>c.auto)?'À ranger':'Sans dossier':plan.length&&ns.length?'Notes':'';
-  $('plan').replaceChildren(...(plan.length&&ou?[el('h2','','Pages dans l’ordre du plan'),...plan.map(o=>{const b=bt('','',async()=>{plein();if(o.c!==cah)await ouvrir(o.c);montreNote();cam.y=haut(o.i)-bandeau()/cam.k;borne();finCam()});b.append(el('b','',nomme(ou,o)),el('span','',jour(o.date)));return b})]:[]));
+  $('plan').replaceChildren(...(plan.length&&ou?[el('h2','','Pages dans l’ordre du plan'),...plan.map(o=>{const b=bt('','',async()=>{plein();if(o.c!==cah)await ouvrir(o.c);montreNote();cam.y=haut(o.i)-bandeau()/cam.k;borne();finCam()});b.append(el('b','',o.nom),el('span','',jour(o.date)));return b})]:[]));
   const z=$('vide');z.replaceChildren();
   if(!ds.length&&!ns.length){
     if(q)z.append(el('p','','Aucune note ni dossier à ce nom.'));
     else if(ou)z.append(el('p','','Dossier vide. « Nouvelle note » crée la note ici, sans rangement à faire ensuite.'));
-    else{z.append(el('p','','Aucun dossier pour l’instant.'));const b=bt('Créer les dossiers de prépa (SVT, physique-chimie, maths, humanités)','',modele);b.style.cssText='background:#164433;padding:10px 18px;font-weight:600';z.append(b)}
+    else z.append(el('p','','Aucun dossier pour l’instant.'));
   }
 }
-function modele(){const M={SVT:['COURS','TP COURS','DS','Cahier de schéma'],'PHYSIQUE CHIMIE':['COURS','TD','TP COURS','DS','INTERROS'],MATHS:['COURS','EXERCICES','DS','INTERROS','KHOLLES'],'HUMANITÉS':[]};for(const k in M){const p={id:uid(),nom:k,parent:null,lu:true};saliD(p);for(const n of M[k])saliD({id:uid(),nom:n,parent:p.id,lu:true})}majBib()}
 function choixD(val,sauf){                        // menu déroulant de l'arborescence
   const s=el('select');s.id='choix-dossier';s.ariaLabel='Dossier';s.style.cssText='width:100%;max-width:none';const o=(v0,t)=>{const q=el('option','',t);q.value=v0;s.append(q)};o('','Mes cours (sans dossier)');
   const f=(p,n)=>{for(const d of sousD(p))if(d.id!==sauf){o(d.id,'\u2003'.repeat(n)+d.nom);f(d.id,n+1)}};f(null,0);s.value=D0(val)?.id||'';return s;
@@ -900,7 +951,7 @@ function panneauNote(c){
   corps.append(el('h3','','Titre'),i,el('h3','','Dossier'),d);const g1=el('div','rg');g1.style.marginTop='18px';
   const ok=()=>{const t=i.value.trim();if(t&&t!==c.titre){c.titre=t;c.ta=false}if((d.value||null)!==(D0(c.dossier)?.id||null)){c.dossier=d.value||null;c.auto=false;delete c.doute;if(c.ta)c.titre=titreAuto(c)}saliC(c);ferme();titre();majBib()};
   i.onkeydown=e=>{if(e.key==='Enter')ok()};g1.append(bt('Enregistrer','b p',ok));
-  if(R.tri)g1.append(bt('Relire et ranger','b',()=>{c.auto=true;c.tri={};delete c.doute;saliC(c);ferme();majBib();info(moteur()==='partage'?depot()?'Claude la rangera à son prochain passage':'Active la copie GitHub dans les réglages pour ce rangement':'Claude relit la note…');trie()}));
+  if(R.tri)g1.append(bt('Relire et ranger','b',()=>{c.auto=true;c.tri={};delete c.doute;saliC(c);ferme();majBib();info(moteur()==='partage'?depot()?'Claude la rangera à son prochain passage':'Relie ton dépôt dans les réglages pour ce rangement':'Claude relit la note…');trie()}));
   g1.append(bt('Supprimer la note','b',async()=>{c.suppr=true;saliC(c);if(c===cah)await ouvrir(vivants()[0]||neufC('Première note'));bib();info('« '+c.titre+' » supprimée','Annuler',()=>{delete c.suppr;saliC(c);majBib()},6000)}));
   corps.append(g1,el('h3','','Pages'));
   c.pages.forEach((id,n)=>{const l=el('div','l');l.append(el('span','',nomPage(c,id)||'Page '+(n+1)),el('span','att',jour(c.dates[id]||c.cree)));corps.append(l)});
@@ -939,7 +990,7 @@ async function reprend(o,pdf){                    // réunit une sauvegarde avec
   for(const d of o.dossiers||[]){const l=dossiers.get(d.id);if(!l||d.maj>l.maj)dossiers.set(d.id,{...d,sale:true,lu:true})}
   for(const p of o.pages||[]){const l=pages.get(p.id)||await llit('p:'+p.id);if(!l||l.vide||p.maj>l.maj){await lmet('p:'+p.id,{...p,sale:true});pages.delete(p.id);n++}}
   for(const c of o.cahiers||[]){const l=cahiers.get(c.id);if(l)joint(formeC(c),l);else cahiers.set(c.id,formeC({...c,lu:true}));cahiers.get(c.id).sale=true}
-  await local();const c=cahiers.get(cah.id)&&!cah.suppr?cah:vivants()[0];if(c)await ouvrir(c);bib();for(const q of vivants())if(!await llit('m:'+q.id))await mini(q);majBib();envoyer();
+  arbre();await local();const c=cahiers.get(cah.id)&&!cah.suppr?cah:vivants()[0];if(c)await ouvrir(c);bib();for(const q of vivants())if(!await llit('m:'+q.id))await mini(q);majBib();envoyer();
   info(`Reprise faite : ${(o.cahiers||[]).length} notes, ${n} pages mises à jour`,null,null,5000);
 }
 $('f-zip').onchange=async e=>{
@@ -953,18 +1004,20 @@ $('f-zip').onchange=async e=>{
 /* ---------- Plan, noms de pages et dates ---------- */
 const jour=(t,o)=>new Date(t).toLocaleDateString('fr-FR',o||{day:'numeric',month:'long'});
 const titreDate=()=>'Note du '+jour(Date.now())+', '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
-const codeD=id=>{const n=D0(id)?.nom;if(!n)return'';const t=n.split(' - ')[0].trim();return t};
+const codeD=id=>{const n=D0(id)?.nom||'';return codeN(n)?n.split(' - ')[0].trim():''};
 const datesC=c=>{const l=c.pages.map(i=>c.dates[i]).filter(Boolean),a=Math.min(...l,l.length?Infinity:c.cree),b=Math.max(...l,l.length?0:c.cree),k={day:'numeric',month:'short'},x=jour(a,k),y=jour(b,k);return x===y?x:x+' au '+y};
 const ROM={I:1,V:5,X:10};const rom=t=>[...t].reduce((n,c,i)=>n+(ROM[c]<(ROM[t[i+1]]||0)?-ROM[c]:ROM[c]),0);
 const clePos=p=>/^somm/i.test(p)?[-2]:/^intro/i.test(p)?[-1]:/^concl/i.test(p)?[999]:p.split('_')[0].split(')').filter(Boolean).map((t,i)=>{t=t.trim();return!i&&/^[IVX]+$/.test(t)?rom(t):/^\d+$/.test(t)?+t:(t.toLowerCase().charCodeAt(0)||0)-96});
-const cmpPos=(a,b)=>{const x=clePos(a),y=clePos(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]??-1)-(y[i]??-1);if(d)return d}return 0};
-function pagesD(id){                              // pages d'un dossier, avec leur rang dans chaque partie du plan
-  const l=[],n={};for(const c of notesD(id).sort((a,b)=>a.cree-b.cree))c.pages.forEach((p,i)=>{const q=c.etq[p];if(!q)return;n[q]=(n[q]||0)+1;l.push({c,i,id:p,q,n:n[q],date:c.dates[p]||c.cree})});
-  return l.sort((a,b)=>cmpPos(a.q,b.q)||a.n-b.n);
+const plan=p=>/\)|^(somm|intro|concl)/i.test(p);
+const cmpPos=(a,b)=>{if(!plan(a)||!plan(b))return tri(a,b);const x=clePos(a),y=clePos(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]??-1)-(y[i]??-1);if(d)return d}return 0};
+const court=(a,b)=>{if(!plan(a)||!plan(b))return b;const x=a.split(')'),y=b.split(')');let i=0;while(i<y.length-2&&i<x.length-1&&x[i]===y[i])i++;return i?y.slice(i).join(')'):b};
+function pagesD(id){                              // pages d'un dossier : « CH07 I)D)p2_II)p1 »
+  const l=[],n={},k=codeD(id);for(const c of notesD(id).sort((a,b)=>a.cree-b.cree))c.pages.forEach((p,i)=>{const q=c.etq[p];if(!q)return;const g=q.split('_').map(t=>t.trim()).filter(Boolean);l.push({c,i,id:p,q,g,r:g.map(t=>n[t]=(n[t]||0)+1),date:c.dates[p]||c.cree})});
+  for(const o of l)o.nom=(k+' '+o.g.map((t,j)=>(j?court(o.g[j-1],t):t)+(o.g.length===1||n[t]>1?(t.endsWith(')')?'':' ')+'p'+o.r[j]:'')).join('_')).trim();
+  return l.sort((a,b)=>cmpPos(a.q,b.q)||a.r[0]-b.r[0]);
 }
-const nomme=(id,o)=>`${codeD(id)} ${o.q}${o.q.endsWith(')')?'':' '}p${o.n}`.trim();
-function nomPage(c,id){const d=D0(c.dossier)?.id;if(!c.etq[id])return'';const o=d&&pagesD(d).find(o=>o.id===id);return o?nomme(d,o):c.etq[id]}
-function titreAuto(c){const l=c.pages.map(i=>c.etq[i]).filter(Boolean),k=codeD(c.dossier);if(!k&&!l.length)return c.titre;if(!l.length)return k+', '+jour(c.cree);const a=l[0].split('_')[0],b=l.at(-1).split('_').at(-1);return`${k} ${a}${a!==b?' à '+b:''}`.trim()}
+function nomPage(c,id){const d=D0(c.dossier)?.id;if(!c.etq[id])return'';return d&&pagesD(d).find(o=>o.id===id)?.nom||c.etq[id]}
+function titreAuto(c){const l=c.pages.map(i=>c.etq[i]).filter(Boolean),d=D0(c.dossier),k=codeD(c.dossier);if(!d&&!l.length)return c.titre;if(!l.length)return(k||d.nom)+', '+jour(c.cree);const a=l[0].split('_')[0],b=l.at(-1).split('_').at(-1);return`${k} ${a}${a!==b?' à '+b:''}`.trim()}
 
 /* ---------- Rangement automatique ---------- */
 const cheminT=id=>chemin(id).map(d=>d.nom).join('/');
@@ -977,13 +1030,13 @@ function aTrier(c){                               // pages que Claude doit encor
 const enAttente=()=>vivants().filter(c=>aTrier(c).length);
 function dossierPour(ch){                         // retrouve le dossier, crée au besoin le dernier niveau
   const l=String(ch||'').split('/').map(x=>x.trim()).filter(Boolean).slice(0,5);let p=null;
-  for(const[i,n]of l.entries()){const d=sousD(p).find(d=>plat(d.nom)===plat(n));if(d){p=d.id;continue}if(!i||i<l.length-1)return null;const k={id:uid(),nom:n.slice(0,80),parent:p,lu:true};saliD(k);p=k.id}
+  for(const[i,n]of l.entries()){const d=sousD(p).find(d=>plat(d.nom)===plat(n))||sousD(p).find(d=>memeD(d.nom,n));if(d){p=d.id;continue}if(!i||i<l.length-1)return null;const k={id:uid(),nom:n.slice(0,80),parent:p,lu:true};saliD(k);p=k.id}
   return p;
 }
 function appliqueTri(c,res){                      // res : {page:{dossier,position,sur,raison}}
   const avant=JSON.stringify(docC(c)),neufs=[],R0={};let der=null,doute='';
   for(const i of c.pages){const q=res[i];if(!q)continue;const sur=q.sur==null?1:+q.sur;c.tri[i]=c.nt[i]||0;
-    const pos=typeof q.position==='string'?q.position.trim().slice(0,60):'';if(pos)c.etq[i]=pos;
+    const pos=(Array.isArray(q.positions)?q.positions:[q.position]).filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().replace(/_/g,' ').slice(0,60)).slice(0,4).join('_');if(pos)c.etq[i]=pos;
     if(sur<.55||!q.dossier){doute=String(q.raison||'').slice(0,90)||'matière ou chapitre non reconnus';continue}R0[i]=dossierPour(q.dossier)}
   if(c.auto){
     const g=[];for(const i of c.pages){der=R0[i]??der;const l=g.at(-1);if(l&&l.d===der)l.p.push(i);else g.push({d:der,p:[i]})}
@@ -1010,12 +1063,12 @@ ${[...dossiers.values()].filter(d=>!d.suppr).map(d=>cheminT(d.id)).sort(tri).joi
 Note « ${c.titre} », du ${jour(c.cree)}${D0(c.dossier)?', déjà placée dans '+cheminT(c.dossier):''}. ${l.length} image(s), dans l'ordre des pages ${l.map(i=>c.pages.indexOf(i)+1).join(', ')}.${c.pages.some(i=>c.etq[i])?'\nRepères déjà connus : '+c.pages.map((i,n)=>c.etq[i]?`page ${n+1} = ${c.etq[i]}`:'').filter(Boolean).join(', ')+'.':''}
 
 Pour chaque page :
-- dossier : le chemin exact du dossier le plus précis. Ce que l'étudiant a écrit en haut de page (« SVT CH07 II) ») l'emporte sur tes déductions. Si ce chapitre n'a pas encore de dossier, donne le chemin avec ce nouveau dernier niveau, nommé par son code (CH08, THERMO5, TP10). null si rien ne permet de savoir.
-- position : l'endroit du plan qui occupe la page, préfixe complet, écrit « II)A)2)a) ». Si la page ouvre sur « B) » après une page en « II)A)3) », la position est « II)B) ». Une page sans titre continue la partie précédente. Deux repères reliés par _ seulement si la page couvre vraiment deux parties. « Intro », « Conclusion » ou « Sommaire » le cas échéant. null pour un exercice, un DS ou une page sans plan. N'ajoute pas de numéro de page.
+- dossier : le chemin exact du dossier le plus précis. Ce que l'étudiant a écrit en haut de page (« SVT CH07 II) ») l'emporte sur tes déductions. Si ce chapitre n'a pas encore de dossier, donne le chemin avec ce nouveau dernier niveau, nommé comme les autres (« CH10 - Titre », « THERMO5 - Titre », « TP13 - Titre »). En maths, un cours va dans « MATHS/COURS maths », sans dossier par chapitre. null si rien ne permet de savoir.
+- positions : la liste des endroits du plan couverts par la page, dans l'ordre, chacun avec son préfixe complet : ["I)D)","II)"]. En général un seul. Si la page ouvre sur « B) » après une page en « II)A)3) », c'est "II)B)". Une page sans titre continue la partie précédente. "Intro", "Conclusion", "Sommaire" ou "POLY" le cas échéant. En maths : ["Matrices - notes"], avec le titre du chapitre. Liste vide pour une page sans plan. N'ajoute jamais de numéro de page.
 - sur : ta confiance sur le dossier, de 0 à 1. En dessous de 0,6, ajoute raison, en dix mots au plus.
 N'invente rien : une page illisible a dossier null.
 
-Réponds seulement par ce JSON : {"pages":[{"n":1,"dossier":"SVT/COURS/CH07","position":"II)A)1)","sur":0.9}]}, où n est le numéro de la page dans la note.`;
+Réponds seulement par ce JSON : {"pages":[{"n":1,"dossier":"SVT/COURS svt/CH07 - Oses et polyosides","positions":["II)A)1)"],"sur":0.9}]}, où n est le numéro de la page dans la note.`;
 const imagePage=async(p,e)=>{await fondNet(p,e).catch(()=>{});return photo(p,[0,0,W,hp(p)],e)};
 let triEnCours=false;
 async function trie(){                            // rangement immédiat, quand Claude est joignable depuis la page
@@ -1026,7 +1079,7 @@ async function trie(){                            // rangement immédiat, quand 
     for(const c of enAttente().slice(0,4)){
       const l=aTrier(c).slice(0,Math.min(8,m==='claude'?limites.images.maxCount:8)),im=[];if(c===cah&&$('bib').hidden)continue;
       etat('Rangement…');for(const i of l){const p=await chercheP(c,i);if(p.vide)return;im.push(await blob(await imagePage(p,1.15)))}
-      const t=consigneTri(c,l),o={images:im,modelTier:'default',cache:false,signal:new AbortController().signal,onText(){}};
+      const t=consigneTri(c,l),o={images:im,...MODELE(),cache:false,signal:new AbortController().signal,onText(){}};
       let j;if(m==='claude')j=await sample.json(t,o);else{const q=(await parCle([{role:'user',content:t}],o)).text;j=JSON.parse(q.slice(q.indexOf('{'),q.lastIndexOf('}')+1))}
       const res={};for(const q of j?.pages||[]){const id=c.pages[q.n-1];if(l.includes(id))res[id]=q}
       for(const i of l)res[i]??={sur:0,raison:'page non lue'};appliqueTri(c,res);
@@ -1045,9 +1098,9 @@ async function gh(u,o={}){
   if(!q.ok)throw{http:q.status};return o.brut?q:q.json();
 }
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b instanceof Blob?b:new Blob([b]))});
-const errG=e=>!e?.http?'Copie en attente du réseau':e.http===401?'Jeton GitHub refusé ou expiré':e.http===403||e.http===404?'Le jeton n’a pas accès au dépôt':'La copie GitHub a échoué ('+e.http+')';
+const errG=e=>!e?.http?'Envoi en attente du réseau':e.http===401?'Jeton GitHub refusé ou expiré':e.http===403||e.http===404?'Le jeton n’a pas accès au dépôt':'L’envoi vers GitHub a échoué ('+e.http+')';
 async function copie(forte){                      // tire le rangement fait par Claude, puis pousse ce qui a changé
-  if(!depot()||gEnCours)return;if(!reseau()){gEtat='Copie en attente du réseau';return}
+  if(!depot()||gEnCours)return;if(!reseau()){gEtat='Envoi en attente du réseau';return}
   gEnCours=true;
   try{
     await local();const S=await llit('g')||{p:{},c:{},f:{},d:0,im:{},tri:0};
@@ -1063,7 +1116,7 @@ async function copie(forte){                      // tire le rangement fait par 
     for(const i of Object.keys(S.im))if(!vu.has(i)){F.push({path:`a-ranger/${i}.webp`,sha:null});suite.push(()=>delete S.im[i])}
     const js=JSON.stringify(att);if(js!==S.att){F.push({path:'a-ranger.json',content:JSON.stringify({maj:Date.now(),dossiers:[...dossiers.values()].filter(d=>!d.suppr).map(d=>cheminT(d.id)).sort(tri),notes:att},null,1)});suite.push(()=>S.att=js)}
     if(F.length){await pousse(F);for(const g0 of suite)g0();await lmet('g',S)}else await lmet('g',S);
-    ls.set('cahier.copie',Date.now());gEtat='';if(!$('bib').hidden)etat('Copié à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));if(forte)info('Copie GitHub à jour');
+    ls.set('cahier.copie',Date.now());gEtat='';if(!$('bib').hidden)etat('Envoyé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));if(forte)info('Notes envoyées dans '+depot().repo.split('/')[1]);
   }catch(e){gEtat=errG(e);if(forte)info(gEtat,null,null,5000);else if(e?.http===401)etat(gEtat);if(!e?.http||e.http>=500)planifie(300000)}
   gEnCours=false;if(ouvert==='menu'&&forte)panneauMenu();
 }
@@ -1154,12 +1207,13 @@ async function pdf(partage){
     else{await donne(n,b);info('PDF enregistré')}
   }catch(e){echec(e)}
 }
+addEventListener('cahier-maj',()=>info('Une nouvelle version est prête','Recharger',async()=>{await local();location.reload()},60000));
 new ResizeObserver(taille).observe(zone);
 const theme=()=>{fondB=null;redessine()};
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 plis(false);taille();majBarre();demarrer();
-window.__cahier={get etat(){return{vue,cah,cam,R,pile,sel,cahiers,pages,dossiers,fichiers,fonds}},aTrier,appliqueTri,nomPage,titreAuto,copie,coins,redresse,code,decode,forme,gribouillis};
+window.__cahier={get etat(){return{vue,cah,cam,R,pile,sel,cahiers,pages,dossiers,fichiers,fonds}},aTrier,appliqueTri,nomPage,titreAuto,copie,coins,redresse,arbre,dossierPour,pagesD,code,decode,forme,gribouillis};
 }
 </script>
 </body>
