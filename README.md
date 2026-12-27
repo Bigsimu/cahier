@@ -1,1 +1,18 @@
-# cahier
+# Cahier au stylet
+
+Application de notes manuscrites pour tablette, installable depuis Chrome et utilisable sans réseau.
+
+- Notes rangées par dossiers, pages blanches ou PDF à annoter.
+- Gestes : gribouiller pour effacer, double tap pour changer d'outil, tenir la pointe pour une forme nette.
+- Entourer une zone l'envoie à Claude, ou pose un repère sans réseau.
+
+Les notes restent sur l'appareil : ce dépôt ne contient que le code.
+
+## Modifier
+
+Le code se trouve dans `source/index.html`. Après une modification :
+
+    pip install cairosvg
+    python3 source/build.py
+
+Cette commande régénère `index.html`, le manifeste, les icônes et `sw.js`, qui déclenche la mise à jour sur la tablette.

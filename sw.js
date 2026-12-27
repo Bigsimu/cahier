@@ -1,0 +1,10 @@
+const V='cahier-2a8939a254',F=["./", "icone-192.png", "icone-512.png", "icone-masque.png", "lib/fflate.js", "lib/figtree.woff2", "lib/fonts/KaTeX_AMS-Regular.woff2", "lib/fonts/KaTeX_Caligraphic-Bold.woff2", "lib/fonts/KaTeX_Caligraphic-Regular.woff2", "lib/fonts/KaTeX_Fraktur-Bold.woff2", "lib/fonts/KaTeX_Fraktur-Regular.woff2", "lib/fonts/KaTeX_Main-Bold.woff2", "lib/fonts/KaTeX_Main-BoldItalic.woff2", "lib/fonts/KaTeX_Main-Italic.woff2", "lib/fonts/KaTeX_Main-Regular.woff2", "lib/fonts/KaTeX_Math-BoldItalic.woff2", "lib/fonts/KaTeX_Math-Italic.woff2", "lib/fonts/KaTeX_SansSerif-Bold.woff2", "lib/fonts/KaTeX_SansSerif-Italic.woff2", "lib/fonts/KaTeX_SansSerif-Regular.woff2", "lib/fonts/KaTeX_Script-Regular.woff2", "lib/fonts/KaTeX_Size1-Regular.woff2", "lib/fonts/KaTeX_Size2-Regular.woff2", "lib/fonts/KaTeX_Size3-Regular.woff2", "lib/fonts/KaTeX_Size4-Regular.woff2", "lib/fonts/KaTeX_Typewriter-Regular.woff2", "lib/jspdf.umd.min.js", "lib/katex.min.css", "lib/katex.min.js", "lib/marked.min.js", "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/playwrite.woff2", "lib/purify.min.js", "manifest.webmanifest"];
+addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>skipWaiting()))});
+addEventListener('activate',e=>{e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith('cahier-')&&k!==V).map(k=>caches.delete(k)))).then(()=>clients.claim()))});
+addEventListener('fetch',e=>{
+  const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+  if(e.request.mode==='navigate'){                 // page : réseau d'abord (mises à jour), copie locale si rien en 2,5 s
+    e.respondWith((async()=>{const loc=await caches.match('./');const net=fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(V).then(k=>k.put('./',c))}return r});
+      if(!loc)return net;net.catch(()=>{});return Promise.race([net.catch(()=>loc.clone()),new Promise(r=>setTimeout(()=>r(loc.clone()),2500))])})());return}
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+});
