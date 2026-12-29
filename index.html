@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cahier au stylet</title>
-<meta name="claude:search" content="Application de prise de notes manuscrites au stylet, rangées par dossiers de matières et de chapitres. Pages blanches A4 ou PDF importés à annoter. On écrit, on gribouille pour effacer, on tape deux fois pour changer d'outil, et on entoure une zone pour que Claude l'explique, la vérifie ou donne un indice. Barre d'outils vert très foncé au-dessus d'une feuille blanche. Autres noms : bloc-notes manuscrit, carnet, appli de notes pour tablette.">
+<meta name="claude:search" content="Application de prise de notes manuscrites au stylet, rangées par dossiers de matières et de chapitres. Pages blanches A4 ou PDF importés à annoter. On écrit, on gribouille pour effacer, on tape deux fois pour changer d'outil, et on entoure une zone pour que Claude l'explique, la vérifie ou donne un indice. Barre d'outils vert très foncé au-dessus d'une feuille blanche. Une section Jetable accueille exercices corrigés par Claude à côté de la page, entraînements courts et feuilles de rappel, effacés une semaine après la fin. Autres noms : bloc-notes manuscrit, carnet, appli de notes pour tablette.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">
-<script>window.VERSION_CAHIER='27 décembre, 18 h 24'</script>
+<script>window.VERSION_CAHIER='29 décembre, 12 h 47'</script>
 <style>
 @font-face{font-family:Figtree;src:url(lib/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Playwrite FR Moderne";src:url(lib/playwrite.woff2) format("woff2");font-display:swap}
@@ -102,6 +102,31 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #toast button{color:#ffb39a;font-weight:700;padding:0 12px}
 </style>
 <div id="bande"><b id="b-titre"></b><span id="b-page"></span><button id="b-outil" aria-label="Déplier la barre d’outils" title="Déplier la barre d’outils"></button></div>
+<style>
+#sea{background:var(--pann);display:flex;flex-direction:column;min-height:0;height:40%;flex:none;border-bottom:1px solid var(--trait);z-index:2;-webkit-user-select:text;user-select:text}
+#sea .st{display:flex;align-items:center;gap:6px;padding:4px 6px 0 16px;flex:none}#sea .st b{flex:1;font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sea .st button{width:44px;display:grid;place-items:center}
+#sea .sq{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 16px 8px;flex:none}
+#sea .sq button{flex:none;min-width:44px;padding:0 10px;font-weight:700;background:var(--champ);border:2px solid transparent}
+#sea .sq [data-s=ok]{background:light-dark(#cfeeda,#14522f)}#sea .sq [data-s=cours]{background:light-dark(#ffe6bd,#5a3d0a)}#sea .sq [data-s=donnee]{background:light-dark(#f8d3cd,#5c221b)}
+#sea .sq [aria-pressed=true]{border-color:var(--cl)}
+#sea .sc{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 14px;overflow-wrap:break-word;min-height:0}
+#sea .en{border-bottom:1px solid var(--trait);padding-bottom:4px;margin-bottom:12px}#sea .en h3,#sea .vd{font-size:16px;margin:0 0 4px}
+#sea .vd{display:flex;align-items:center;gap:9px;font-weight:700;margin-top:4px}#sea .vd i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 15px/1 Figtree,sans-serif}
+#sea .rep{margin-bottom:14px}#sea .sch{background:#fff;border-radius:8px;padding:6px;margin:0 0 12px;border:1px solid var(--trait)}#sea .sch svg{width:100%;height:auto;max-height:420px;stroke:unset;fill:unset;stroke-width:unset}
+#sea details{margin-bottom:12px}#sea summary{cursor:pointer;color:var(--doux);min-height:36px;display:flex;align-items:center;font-weight:600}
+#sea .sa{flex:none;border-top:1px solid var(--trait);padding:8px 12px 10px;display:flex;flex-wrap:wrap;gap:8px}#sea .sa .b{flex:1 1 auto;padding:0 12px}#sea .sa textarea{flex:1 1 100%;height:64px}#sea .sa p{flex:1 1 100%;margin:0}
+body.sea:not(.plie) #sea{padding-top:var(--hb,0px)}body[data-rap="1"] #sea{height:190px}
+body.sea #cours,body.sea #file{display:none}body[data-rap="1"] #o-claude{display:none}
+body.seaplie #sea .sc,body.seaplie #sea .sq{display:none}body.seaplie #sea .sa{border-top:0;padding-top:4px}body.seaplie #sea{height:auto}
+@media(min-width:900px) and (orientation:landscape){
+  body.sea:not(.seaplie){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,31vw,420px);grid-template-rows:auto minmax(0,1fr)}
+  body.sea:not(.seaplie) #bande{grid-column:1/-1;grid-row:1}body.sea:not(.seaplie) main{grid-column:1;grid-row:2}
+  body.sea:not(.seaplie) #sea{grid-column:2;grid-row:2;height:auto;border-bottom:0;border-left:1px solid var(--trait)}
+  body.sea.ouvre:not(.seaplie) #sea{padding-top:var(--hb,0px)}
+}
+</style>
+<section id="sea" aria-label="Séance" hidden><div class="st"><b id="sea-t"></b><button id="sea-p"></button></div><div class="sq" id="sea-q"></div><div class="sc" id="sea-c"></div><div class="sa" id="sea-a"></div></section>
 <main id="zone">
   <canvas id="fond"></canvas>
   <canvas id="vif" aria-label="Page de notes"></canvas>
@@ -165,8 +190,21 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   #scan .r{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;align-items:center}#scan .r button{background:#164433;padding:0 16px;font-weight:600}#scan .r .p{background:var(--cl)}#scan .r span{flex:1;min-width:130px}
   
   </style>
+  <style>
+  #ong{display:flex;gap:6px;margin:0 0 16px -4px}
+  #ong button{padding:0 18px;border-radius:12px;font-weight:600;font-size:17px;color:#a8c9b8}#ong button[aria-pressed=true]{background:#1f5a44;color:#fff}
+  #ong b{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--cl);color:#fff;margin-left:8px;font-size:14px}
+  .jv #fil,.jv #acts,.jv #lien,.jv #dos,.jv #nts-t,.jv #nts,.jv #plan,.jv #vide{display:none}
+  #jet{max-width:980px}#jet h2{margin:34px 0 6px}#jet>p{color:#a8c9b8;margin:0 0 10px;max-width:64ch}
+  .jn{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .jn button{background:#164433;border-radius:14px;padding:14px 18px 15px;text-align:left;font-weight:700;font-size:18px;line-height:1.3}.jn small{display:block;font-weight:400;font-size:14px;color:#a8c9b8;margin-top:3px;line-height:1.4}
+  .jl{display:flex;align-items:center;border-bottom:1px solid #1c4735}.jl>button:first-child{flex:1;text-align:left;padding:12px 8px 12px 2px;font-weight:600;border-radius:0;line-height:1.35}
+  .jl small{display:block;font-weight:400;font-size:14px;color:#a8c9b8}.jl .g{flex:none;padding:0 14px;color:#ffb39a;font-weight:600;font-size:15px}
+  </style>
   <section id="bib" aria-label="Bibliothèque" hidden>
     <nav id="arb" aria-label="Dossiers"></nav>
+    <nav id="ong" aria-label="Section"></nav>
+    <div id="jet" hidden></div>
     <nav id="fil" aria-label="Emplacement"></nav>
     <div id="acts"></div>
     <div id="lien" hidden></div>
@@ -180,6 +218,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   <input id="f-photo" type="file" accept="image/*" capture="environment" hidden>
   <input id="f-img" type="file" accept="image/*" multiple hidden>
   <input id="f-pdf" type="file" accept="application/pdf,.pdf" multiple hidden>
+  <input id="f-jp" type="file" accept="image/*" capture="environment" hidden>
+  <input id="f-jf" type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
   <input id="f-zip" type="file" accept="application/zip,.zip" hidden>
   <aside id="pann" hidden aria-label="Panneau">
     <div class="t"><h2 id="titre"></h2><button class="o" id="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -261,7 +301,7 @@ const nees=new Set();                             // pages nées dans cette séa
 const neufP=()=>({id:uid(),T:[],d:'',pins:[],maj:0,sale:false,lu:true});
 const formeC=c=>{c.etq??={};c.dates??={};c.tri??={};c.nt??={};c.auto??=false;c.ta??=false;c.fp??={};c.sup??=[];c.v??={};c.dossier??=null;return c};
 const docD=d=>({id:d.id,nom:d.nom,parent:d.parent||null,maj:d.maj,...(d.suppr?{suppr:true}:{})});
-const docC=c=>({id:c.id,titre:c.titre,dossier:c.dossier||null,fond:c.fond,pages:c.pages,v:c.v,fp:c.fp,sup:c.sup,etq:c.etq,dates:c.dates,tri:c.tri,nt:c.nt,auto:!!c.auto,ta:!!c.ta,...(c.scan?{scan:true}:{}),...(c.doute?{doute:c.doute}:{}),cree:c.cree,maj:c.maj,...(c.suppr?{suppr:true}:{})});
+const docC=c=>({id:c.id,titre:c.titre,dossier:c.dossier||null,fond:c.fond,pages:c.pages,v:c.v,fp:c.fp,sup:c.sup,etq:c.etq,dates:c.dates,tri:c.tri,nt:c.nt,auto:!!c.auto,ta:!!c.ta,...(c.jet?{jet:c.jet}:{}),...(c.scan?{scan:true}:{}),...(c.doute?{doute:c.doute}:{}),cree:c.cree,maj:c.maj,...(c.suppr?{suppr:true}:{})});
 const docP=p=>({id:p.id,d:p.sale||p.T?p.d=code(T(p)):p.d,pins:p.pins,maj:p.maj});
 const etat=t=>{const e=$('etat');e.textContent=t;e.toggleAttribute('data-ok',/^(Enregistré|Écriture…|Envoi…|Sur la tablette|Réseau revenu)$/.test(t))};
 let tl=0,te=0,envoi=false;
@@ -269,7 +309,7 @@ const programme=()=>{etat('Écriture…');clearTimeout(tl);tl=setTimeout(local,3
 function saliC(c){c.maj=Date.now();c.sale=true;cahiers.set(c.id,c);programme()}
 function saliD(d){d.maj=Date.now();d.sale=true;dossiers.set(d.id,d);programme()}
 function sali(p){
-  const n=Date.now();if(p){p.maj=n;p.sale=true;if(!cah.pages.includes(p.id)){const j=vue.indexOf(p);for(const q of j<0?[p]:vue.slice(0,j+1))if(!cah.pages.includes(q.id)){cah.pages.push(q.id);pages.set(q.id,q);nees.add(q.id);cah.dates[q.id]??=n}}cah.v[p.id]=n;cah.dates[p.id]??=n;cah.nt[p.id]=T(p).length;if(vue[vue.length-1]===p)vue.push(neufP())}
+  chrono();const n=Date.now();if(p){p.maj=n;p.sale=true;if(!cah.pages.includes(p.id)){const j=vue.indexOf(p);for(const q of j<0?[p]:vue.slice(0,j+1))if(!cah.pages.includes(q.id)){cah.pages.push(q.id);pages.set(q.id,q);nees.add(q.id);cah.dates[q.id]??=n}}cah.v[p.id]=n;cah.dates[p.id]??=n;cah.nt[p.id]=T(p).length;if(vue[vue.length-1]===p)vue.push(neufP())}
   cah.maj=n;cah.sale=true;cahiers.set(cah.id,cah);ls.set('cahier.ici',cah.id);
   programme();
 }
@@ -318,7 +358,7 @@ async function ouvrir(c){
   pret=false;await local();const l=[];for(const id of c.pages)l.push(await chercheP(c,id));
   cah=c;vue=[...l,neufP()];if(c.maj)ls.set('cahier.ici',c.id);titre();fermeSel();fonds.clear();
   cache.clear();nees.clear();pile.length=refait.length=0;cadre();cam.y=ls.get('cahier.cam.'+c.id,cam.y);borne();
-  pret=true;majBarre();redessine();if(db)await concilie(c);
+  pret=true;majBarre();seaVue();redessine();if(db)await concilie(c);
 }
 async function rejoint(c){                       // ajoute les pages venues du compte, sans toucher aux pages affichées
   for(const[i,id]of c.pages.entries()){const p=await chercheP(c,id);if(cah!==c)return;if(!vue.includes(p))vue.splice(Math.min(i,vue.length-1),0,p)}
@@ -350,16 +390,17 @@ function joint(o,l){                             // réunit deux versions d'un c
   if(loin&&!l.sale)l.pages=[...o.pages];else for(const id of o.pages||[])if(!l.pages.includes(id))l.pages.push(id);
   l.pages=l.pages.filter(id=>!l.sup.includes(id));for(const k in o.v||{})l.v[k]=Math.max(l.v[k]||0,o.v[k]);
   for(const k of['etq','dates','tri','nt'])l[k]=loin?{...l[k],...o[k]}:{...o[k],...l[k]};
-  if(loin){l.auto=o.auto;l.ta=o.ta;l.scan=o.scan;l.doute=o.doute;l.titre=o.titre;l.fond=o.fond;l.dossier=o.dossier||null;l.suppr=o.suppr;if(!l.sale)l.maj=o.maj}
+  if(o.jet)l.jet=o.jet;if(loin){l.auto=o.auto;l.ta=o.ta;l.scan=o.scan;l.doute=o.doute;l.titre=o.titre;l.fond=o.fond;l.dossier=o.dossier||null;l.suppr=o.suppr;if(!l.sale)l.maj=o.maj}
 }
 async function demarrer(){
   for(const d of await ltout('d:')||[])dossiers.set(d.id,{...d,lu:HORS});
   for(const f of await ltout('x:')||[])fichiers.set(f.id,f);
   for(const c of await ltout('c:')||[])cahiers.set(c.id,formeC({...c,lu:HORS}));
-  const ici=cahiers.get(ls.get('cahier.ici',''));
+  for(const s of await ltout('s:')||[])seances.set(s.id,formeS(s));for(const b of await ltout('b:')||[])bilans.set(b.id,b);profil=await llit('profil')||{};
+  relie();const ici=cahiers.get(ls.get('cahier.ici',''));
   await ouvrir(ici&&!ici.suppr?ici:vivants()[0]||neufC('Première note'));
   if(ls.get('cahier.vue','bib')==='bib'||!cah.maj)bib();
-  if(HORS){dbDit=true;arbreAuBesoin();etat('Enregistré');majBib();planifie(2000);trie();return}
+  if(HORS){dbDit=true;if(depot())guette();else apresSync(true);arbreAuBesoin();etat('Enregistré');majBib();planifie(2000);trie();return}
   [db,assets]=await Promise.all([window.claude.use('db'),window.claude.use('assets')]);dbDit=true;
   if(!db){etat('Sur la tablette seulement');return}
   try{
@@ -380,9 +421,9 @@ const zone=$('zone'),fond=$('fond'),vif=$('vif'),x=fond.getContext('2d'),v=vif.g
 const cam={x:0,y:0,k:1};let L=0,A=0,D=1,bouge=false,img=0;
 const cache=new Map(),smax=p=>Math.sqrt((p.pdf?10.5e6:12e6)/(W*hp(p)));
 let fondB=null;
-const afaire=q=>q.fil.length<2&&!q.envoye;
+const afaire=q=>!q.v&&q.fil.length<2&&!q.envoye;
 const large=()=>L/W;                               // zoom où la feuille touche les deux bords
-const bandeau=()=>$('bib').hidden&&!R.plie?$('barre').offsetHeight:0;
+const bandeau=()=>$('bib').hidden&&!R.plie&&!empile()?$('barre').offsetHeight:0;
 function taille(){const r=zone.getBoundingClientRect();if(!r.width)return;const premiere=!L,cale=premiere||Math.abs(cam.k-large())<.004;L=r.width;A=r.height;D=Math.min(devicePixelRatio||1,3);for(const c of[fond,vif]){c.width=Math.round(L*D);c.height=Math.round(A*D)}if(cale)cam.k=large();if(premiere)cadre();else borne();redessine()}
 function cadre(){cam.k=large();cam.x=0;cam.y=-bandeau()/cam.k}
 function bande(){                                 // titre et page dans la bande du haut
@@ -420,7 +461,7 @@ function dessine(){
     else if(p.pdf&&!fonds.get(p.id)?.c){x.fillStyle='#4b6156';x.font=`${16*D}px Figtree,sans-serif`;x.fillText(fonds.get(p.id)?.err||'Ouverture du PDF…',X+40*D,Y+60*D)}
     else if(i&&!T(p).length&&!cah.pages.includes(p.id)){x.fillStyle='#6b8377';x.font=`${14*D}px Figtree,sans-serif`;x.textAlign='right';x.fillText(`Page ${i+1}, gardée si tu écris`,X+W*k-18*D,Y+28*D);x.textAlign='left'}
     x.setTransform(D,0,0,D,0,0);
-    for(const q of p.pins){const c=posPin(q,i),z=q.z;x.strokeStyle='#e8552b';x.globalAlpha=.55;x.lineWidth=1.5;x.setLineDash([5,5]);x.strokeRect((z[0]-cam.x)*cam.k,(z[1]+haut(i)-cam.y)*cam.k,(z[2]-z[0])*cam.k,(z[3]-z[1])*cam.k);x.setLineDash([]);x.globalAlpha=1;
+    for(const q of p.pins){const c=posPin(q,i),z=q.z;if(q.v){const w=VERD[q.v]||VERD.illisible;x.beginPath();x.arc(c[0],c[1],12,0,7);x.fillStyle=w[2];x.fill();x.fillStyle='#fff';x.font='700 14px Figtree,sans-serif';x.textAlign='center';x.fillText(w[1],c[0],c[1]+5);x.textAlign='left';continue}x.strokeStyle='#e8552b';x.globalAlpha=.55;x.lineWidth=1.5;x.setLineDash([5,5]);x.strokeRect((z[0]-cam.x)*cam.k,(z[1]+haut(i)-cam.y)*cam.k,(z[2]-z[0])*cam.k,(z[3]-z[1])*cam.k);x.setLineDash([]);x.globalAlpha=1;
       x.beginPath();x.arc(c[0],c[1],14,0,7);x.fillStyle=!afaire(q)?'#e8552b':'#fff';x.fill();x.lineWidth=2;x.stroke();x.fillStyle=!afaire(q)?'#fff':'#c23c14';x.font='700 17px Figtree,sans-serif';x.textAlign='center';x.fillText(!afaire(q)?'✓':'?',c[0],c[1]+6);x.textAlign='left'}
   }
   for(const id of cache.keys()){const i=vue.findIndex(p=>p.id===id);if(i<i0-1||i>i1+1)cache.delete(id)}
@@ -428,7 +469,7 @@ function dessine(){
   placeSel();
 }
 const posPin=(q,i)=>[Math.min((q.z[2]-cam.x)*cam.k,L-18),(q.z[1]+haut(i)-cam.y)*cam.k];
-const pinSous=(X,Y)=>{for(let i=0;i<vue.length;i++)if(vue[i].pins.length)for(const q of vue[i].pins){const c=posPin(q,i);if(Math.hypot(c[0]-X,c[1]-Y)<22)return[q,vue[i]]}return null};
+const pinSous=(X,Y)=>{for(let i=0;i<vue.length;i++)if(vue[i].pins.length)for(const q of vue[i].pins){if(q.v)continue;const c=posPin(q,i);if(Math.hypot(c[0]-X,c[1]-Y)<22)return[q,vue[i]]}return null};
 const nett=()=>{v.setTransform(1,0,0,1,0,0);v.clearRect(0,0,vif.width,vif.height)};
 const surPage=(i)=>{const k=cam.k*D;v.setTransform(k,0,0,k,-cam.x*k,(haut(i)-cam.y)*k)};
 
@@ -622,6 +663,7 @@ function leve(e){
 }
 const decale=(t,dx,dy)=>trait(t.t,t.c,t.w,t.a.map((q,i)=>i%3===0?q+dx:i%3===1?q+dy:q),t.s);
 function zoneClaude(p,b){
+  const s=sea();if(s&&s.type!=='libre'&&!s.fin){if(R.outil==='claude')choisir(precedent);if(s.type==='rappel')info('La correction de la feuille se fait en une fois, à la fin');else corrige([{p,b}]);return}
   const z=[bor(b[0]-6,0,W),bor(b[1]-6,0,hp(p)),bor(b[2]+6,0,W),bor(b[3]+6,0,hp(p))].map(n=>Math.round(n)),q={id:uid(),z,mode:'expliquer',fil:[]};
   if(R.outil==='claude')choisir(precedent);
   if(R.cours||!reseau()){p.pins.push(q);sali(p);majBarre();redessine();info(R.cours?'Repère posé, à reprendre plus tard':'Sans réseau : repère posé, à reprendre plus tard','Annuler',()=>oter(q,p),2600)}
@@ -722,7 +764,7 @@ const FLECHE='<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6M6 4h12"/></svg>',E
 function marge(){document.body.classList.toggle('marge',R.marge&&R.plie&&estPlein()&&matchMedia('(any-pointer:coarse)').matches);bande()}
 function plis(ouvre){                            // ouvre : la barre pliée se déplie jusqu'au prochain trait
   const y0=bandeau();document.body.classList.toggle('plie',R.plie);document.body.classList.toggle('ouvre',!!ouvre&&R.plie);
-  const b=$('plier'),t=R.plie?'Garder la barre ouverte':'Replier la barre';b.innerHTML=R.plie?EPINGLE:FLECHE;b.ariaLabel=b.title=t;marge();return y0;
+  const b=$('plier'),t=R.plie?'Garder la barre ouverte':'Replier la barre';b.innerHTML=R.plie?EPINGLE:FLECHE;b.ariaLabel=b.title=t;marge();if(document.body.classList.contains('sea'))seaVue();return y0;
 }
 function plier(v0){const h=()=>bandeau()/cam.k,a=h();R.plie=v0;garde();plis(false);cam.y+=a-h();borne();redessine();if(v0)avisPli()}
 function avisPli(){if(!ls.get('cahier.plivu',false)){ls.set('cahier.plivu',true);info('Barre repliée. Touche l’onglet en haut à droite pour la retrouver.',null,null,4500)}}
@@ -759,8 +801,8 @@ const MODELE=()=>R.modele==='complex'?{modelTier:'complex'}:{modelTier:'default'
 const moteur=()=>!HORS?'claude':ls.get('cahier.cle','')?'cle':'partage';
 async function parCle(msgs,o){const im=o.images;                 // application installée, avec la clé API de l'utilisateur
   const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)}),M=msgs.map(m=>({...m}));
-  M.at(-1).content=[...await Promise.all(im.map(async b=>({type:'image',source:{type:'base64',media_type:'image/png',data:await b64(b)}}))),{type:'text',text:M.at(-1).content}];
-  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':ls.get('cahier.cle',''),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({...(R.modele==='complex'?{model:'claude-opus-5-6'}:{model:'claude-sonnet-5-6',output_config:{effort:'medium'}}),max_tokens:6000,stream:true,messages:M})})}
+  M.at(-1).content=[...await Promise.all(im.map(async b=>({type:'image',source:{type:'base64',media_type:b.type||'image/png',data:await b64(b)}}))),{type:'text',text:M.at(-1).content}];
+  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':ls.get('cahier.cle',''),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({...(o.fort||R.modele==='complex'?{model:'claude-opus-5-6'}:{model:'claude-sonnet-5-6',output_config:{effort:'medium'}}),max_tokens:6000,stream:true,messages:M})})}
   catch(e){throw{code:o.signal.aborted?'cancelled':'reseau'}}
   if(!r.ok){const t=(await r.text().catch(()=>'')).slice(0,400);throw{code:r.status===401||r.status===403?'cle':/credit/i.test(t)?'credit':r.status===429?'rate_limited':'upstream_error'}}
   const l=r.body.getReader(),d=new TextDecoder();let t='',buf='',fin='';
@@ -852,7 +894,7 @@ function montre(q,p,flux,force){
 }
 $('file').onclick=panneauFile;
 function panneauFile(){
-  const l=vue.flatMap((p,i)=>p.pins.map(q=>({q,p,i}))),att=l.filter(o=>afaire(o.q)),ok=l.filter(o=>!afaire(o.q));
+  const l=vue.flatMap((p,i)=>p.pins.filter(q=>!q.v).map(q=>({q,p,i}))),att=l.filter(o=>afaire(o.q)),ok=l.filter(o=>!afaire(o.q));
   panneau('file','Repères du cahier');
   if(!l.length){corps.append(el('p','','Aucun repère. Active « Mode cours » en classe : entourer une zone y dépose un repère sans t’interrompre, et tu les reprends ici le soir.'));return}
   if(att.length){
@@ -949,17 +991,17 @@ let ou=ls.get('cahier.dossier',null),filtre='';
 const D0=id=>{const d=id&&dossiers.get(id);return d&&!d.suppr?d:null};
 const tri=(a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'});
 const sousD=p=>[...dossiers.values()].filter(d=>!d.suppr&&(D0(d.parent)?.id||null)===p).sort((a,b)=>tri(a.nom,b.nom));
-const notesD=p=>vivants().filter(c=>(D0(c.dossier)?.id||null)===p);
+const notesD=p=>vivants().filter(c=>!c.jet&&(D0(c.dossier)?.id||null)===p);
 const chemin=id=>{const l=[];for(let d=D0(id);d&&l.length<20;d=D0(d.parent))l.unshift(d);return l};
 const compte=id=>notesD(id).length+sousD(id).reduce((n,d)=>n+compte(d.id),0);
-function titre(){$('cah-t').textContent=$('bib').hidden?cah.titre:'Mes cours';$('cah-d').textContent=$('bib').hidden?chemin(cah.dossier).map(d=>d.nom).join(' / ')||'Sans dossier':''}
-const montreNote=()=>{$('bib').hidden=true;document.body.classList.remove('bib');ls.set('cahier.vue','note');plis(!ls.get('cahier.plivu2',false));ls.set('cahier.plivu2',true);titre();majBarre();taille();if(!ls.get('cahier.racvu',false)&&matchMedia('(any-pointer:coarse)').matches){ls.set('cahier.racvu',true);setTimeout(()=>info('Pose deux doigts sans bouger, puis lève-les, pour scanner une page',null,null,6000),1200)}};
-function bib(){if(cah?.maj&&$('bib').hidden)mini(cah).then(majBib);fermeSel();racFerme();ferme();$('bib').hidden=false;document.body.classList.add('bib');ls.set('cahier.vue','bib');titre();majBib();trie();planifie(2500)}
-$('cah').onclick=()=>{if($('bib').hidden){ou=D0(cah.dossier)?.id||null;ls.set('cahier.dossier',ou);for(const d of chemin(ou))plies.add(d.id);bib()}else if(cah.maj)montreNote()};
+function titre(){$('cah-t').textContent=$('bib').hidden?cah.titre:jv?'Jetable':'Mes cours';$('cah-d').textContent=$('bib').hidden?cah.jet?'Jetable':chemin(cah.dossier).map(d=>d.nom).join(' / ')||'Sans dossier':''}
+const montreNote=()=>{$('bib').hidden=true;document.body.classList.remove('bib');ls.set('cahier.vue','note');plis(!ls.get('cahier.plivu2',false));ls.set('cahier.plivu2',true);titre();majBarre();seaVue();taille();if(!ls.get('cahier.racvu',false)&&matchMedia('(any-pointer:coarse)').matches){ls.set('cahier.racvu',true);setTimeout(()=>info('Pose deux doigts sans bouger, puis lève-les, pour scanner une page',null,null,6000),1200)}};
+function bib(){if(cah?.maj&&$('bib').hidden)mini(cah).then(majBib);fermeSel();racFerme();ferme();$('bib').hidden=false;document.body.classList.add('bib');ls.set('cahier.vue','bib');seaVue();titre();majBib();trie();planifie(2500)}
+$('cah').onclick=()=>{if($('bib').hidden){jv=!!cah.jet;ou=D0(cah.dossier)?.id||null;ls.set('cahier.dossier',ou);for(const d of chemin(ou))plies.add(d.id);bib()}else if(cah.maj)montreNote()};
 async function mini(c){                           // aperçu de la première page
   try{const p=c===cah?vue[0]:await chercheP(c,c.pages[0]);if(!p||p.vide)return;const e=.36;await fondNet(p,e).catch(()=>{});const u=photo(p,[0,0,W,Math.min(hp(p),W*1.18)],e).toDataURL('image/webp',.75);if(c!==cah)fonds.delete(p.id);await lmet('m:'+c.id,u)}catch{}
 }
-const va2=id=>{plein();ou=id;for(const d of chemin(D0(id)?.parent))plies.add(d.id);filtre='';ls.set('cahier.dossier',id);majBib();$('bib').scrollTop=0};
+const va2=id=>{plein();jv=false;ou=id;for(const d of chemin(D0(id)?.parent))plies.add(d.id);filtre='';ls.set('cahier.dossier',id);majBib();$('bib').scrollTop=0};
 const POINTS='<svg viewBox="0 0 24 24"><path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="3"/></svg>';
 const points=(n,f)=>{const b=bt('','pt',f);b.innerHTML=POINTS;b.ariaLabel='Actions pour '+n;return b};
 async function nouvelle(){plein();const n=neufC(titreDate());n.ta=true;n.dossier=ou;n.auto=!ou;await ouvrir(n);sali();ferme();montreNote()}
@@ -972,14 +1014,14 @@ function majArb(){                                // dossiers dépliables, dans 
   A0.replaceChildren(...l);A0.scrollTop=y;
 }
 function majBib(){
-  if($('bib').hidden)return;if(ou&&!D0(ou))ou=null;titre();majArb();
+  if($('bib').hidden)return;if(ou&&!D0(ou))ou=null;titre();majArb();majJet();if(jv)return;
   const li=$('lien');li.hidden=!HORS||!!depot();if(!li.hidden)li.replaceChildren(el('span','','Tes notes ne sont que sur cet appareil. Relie ton dépôt cahier-notes pour les sauvegarder et les faire ranger.'),bt('Relier','',()=>{panneauMenu();$('depot-jeton').scrollIntoView({block:'center'});$('depot-jeton').focus()}));
   const f=$('fil');f.replaceChildren();[{id:null,nom:'Mes cours'},...chemin(ou)].forEach((d,i)=>{if(i)f.append(el('span','','/'));f.append(bt(d.nom,'',()=>va2(d.id)))});
   if(!$('cherche')){const i=el('input');i.type='text';i.id='cherche';i.placeholder='Chercher une note';i.ariaLabel='Chercher une note';i.oninput=()=>{filtre=i.value.trim();majBib()};
     $('acts').append(bt('Nouvelle note','p',nouvelle),bt('Scanner','',()=>scanne(null)),bt('Importer des PDF','',()=>{cible=null;$('f-pdf').click()}),bt('Nouveau dossier','',()=>panneauDossier(null)),i)}
   if($('cherche').value.trim()!==filtre)$('cherche').value=filtre;
   const cle=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=cle(filtre);
-  const plan=q?[]:pagesD(ou),ds=q?[...dossiers.values()].filter(d=>!d.suppr&&cle(d.nom).includes(q)).sort((a,b)=>tri(a.nom,b.nom)):sousD(ou),ns=q?vivants().filter(c=>cle(c.titre).includes(q)):notesD(ou);
+  const plan=q?[]:pagesD(ou),ds=q?[...dossiers.values()].filter(d=>!d.suppr&&cle(d.nom).includes(q)).sort((a,b)=>tri(a.nom,b.nom)):sousD(ou),ns=q?vivants().filter(c=>!c.jet&&cle(c.titre).includes(q)):notesD(ou);
   $('dos').replaceChildren(...ds.map(d=>{const e=el('div','dos'),b=bt(d.nom,'',()=>va2(d.id)),n=compte(d.id);b.append(el('small','',q?chemin(d.parent).map(o=>o.nom).join(' / ')||'Mes cours':n?n+(n>1?' notes':' note'):'Vide'));e.append(b,points(d.nom,()=>panneauDossier(d)));return e}));
   $('nts').replaceChildren(...ns.map(c=>{const e=el('div','nt'),va=async()=>{plein();b.disabled=true;if(c!==cah)await ouvrir(c);montreNote()},b=bt('','',va),l=el('div'),t=el('span','',c.titre);t.onclick=va;b.ariaLabel='Ouvrir '+c.titre;llit('m:'+c.id).then(u=>{if(u){const i=new Image();i.alt='';i.src=u;b.append(i)}});
     t.append(el('small','',q?chemin(c.dossier).map(o=>o.nom).join(' / ')||'Sans dossier':datesC(c)+(c.pages.length>1?', '+c.pages.length+' pages':'')));if(!q&&!D0(c.dossier)&&c.auto)t.append(el('small','at',c.doute&&!aTrier(c).length?'Claude hésite : '+c.doute:aTrier(c).length?'Rangement en attente':'Écris la matière en haut'));l.append(t,points(c.titre,()=>panneauNote(c)));e.append(b,l);return e}));
@@ -998,10 +1040,12 @@ function choixD(val,sauf){                        // menu déroulant de l'arbore
 }
 const champT=(v0,n)=>{const i=el('input');i.type='text';i.id='nom';i.value=v0;i.ariaLabel=n;return i};
 function panneauNote(c){
+  if(c.jet&&seances.has(c.id)){panneauJet(seances.get(c.id));return}
   panneau('note','Note');const i=champT(c.titre,'Titre'),d=choixD(c.dossier);
   corps.append(el('h3','','Titre'),i,el('h3','','Dossier'),d);const g1=el('div','rg');g1.style.marginTop='18px';
   const ok=()=>{const t=i.value.trim();if(t&&t!==c.titre){c.titre=t;c.ta=false}if((d.value||null)!==(D0(c.dossier)?.id||null)){c.dossier=d.value||null;c.auto=false;delete c.doute;if(c.ta)c.titre=titreAuto(c)}saliC(c);ferme();titre();majBib()};
   i.onkeydown=e=>{if(e.key==='Enter')ok()};g1.append(bt('Enregistrer','b p',ok));
+  g1.append(bt('Passer en exo jetable','b',()=>panneauNeuf('exo',c)));
   if(R.tri)g1.append(bt('Relire et ranger','b',()=>{c.auto=true;c.tri={};delete c.doute;saliC(c);ferme();majBib();info(moteur()==='partage'?depot()?'Claude la rangera à son prochain passage':'Relie ton dépôt dans les réglages pour ce rangement':'Claude relit la note…');trie()}));
   g1.append(bt('Supprimer la note','b',async()=>{c.suppr=true;saliC(c);if(c===cah)await ouvrir(vivants()[0]||neufC('Première note'));bib();info('« '+c.titre+' » supprimée','Annuler',()=>{delete c.suppr;saliC(c);majBib()},6000)}));
   corps.append(g1,el('h3','','Pages'));
@@ -1027,9 +1071,9 @@ async function sauve(){
   info('Préparation de la sauvegarde…',null,null,60000);
   try{
     await local();if(!window.fflate)await script('lib/fflate.js');const E=new TextEncoder(),Z={},P=[],F=new Set();let manque=0;
-    for(const c of vivants())for(const id of c.pages){if(c.fp[id])F.add(c.fp[id][0]);if(!c.v[id])continue;const p=pages.get(id);let o=p&&!p.vide?docP(p):await llit('p:'+id);if(!o&&db)o=await lirePage(id,c.v[id]).catch(()=>null);if(o)P.push({id,d:o.d,pins:o.pins,maj:o.maj});else manque++}
+    for(const c of vivants())if(!c.jet)for(const id of c.pages){if(c.fp[id])F.add(c.fp[id][0]);if(!c.v[id])continue;const p=pages.get(id);let o=p&&!p.vide?docP(p):await llit('p:'+id);if(!o&&db)o=await lirePage(id,c.v[id]).catch(()=>null);if(o)P.push({id,d:o.d,pins:o.pins,maj:o.maj});else manque++}
     for(const f of F){const b=await octets(f).catch(()=>null);if(b)Z['pdf/'+f+'.pdf']=[new Uint8Array(b),{level:0}];else manque++}
-    Z['cahier.json']=E.encode(JSON.stringify({v:2,dossiers:[...dossiers.values()].map(docD),cahiers:vivants().map(docC),pages:P,fichiers:[...F].map(id=>({id,nom:fichiers.get(id)?.nom||'document.pdf'}))}));
+    Z['cahier.json']=E.encode(JSON.stringify({v:2,dossiers:[...dossiers.values()].map(docD),cahiers:vivants().filter(c=>!c.jet).map(docC),pages:P,fichiers:[...F].map(id=>({id,nom:fichiers.get(id)?.nom||'document.pdf'}))}));
     const z=await new Promise((r,j)=>fflate.zip(Z,(e,d)=>e?j(e):r(d))),d=new Date();
     await donne(`Cahier ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`,new Blob([z],{type:'application/zip'}));
     ls.set('cahier.sauve',Date.now());info(manque?`Sauvegarde faite, ${manque} élément(s) absents de cet appareil`:'Sauvegarde faite',null,null,4000);if(ouvert==='menu')panneauMenu();
@@ -1074,7 +1118,7 @@ function titreAuto(c){const l=c.pages.map(i=>c.etq[i]).filter(Boolean),d=D0(c.do
 const cheminT=id=>chemin(id).map(d=>d.nom).join('/');
 const plat=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 function aTrier(c){                               // pages que Claude doit encore lire
-  if(!R.tri||c.suppr||!c.pages.length)return[];
+  if(!R.tri||c.suppr||c.jet||!c.pages.length)return[];
   if(c.fp[c.pages[0]]&&!c.scan)return c.auto&&!(c.pages[0]in c.tri)?[c.pages[0]]:[];
   return c.pages.filter(i=>{const n=c.nt[i]||0;return(n>=3||c.scan&&c.fp[i])&&(!(i in c.tri)||n>2*c.tri[i]+40)});
 }
@@ -1146,7 +1190,7 @@ let tg=0,tgA=0,gEnCours=false,gEtat='';
 function planifie(d){if(!depot())return;const t=Date.now()+d;if(tg&&tgA<=t)return;clearTimeout(tg);tgA=t;tg=setTimeout(()=>{tg=0;copie()},d)}
 async function gh(u,o={}){
   const d=depot(),q=await fetch('https://api.github.com/repos/'+d.repo+u,{method:o.m||'GET',cache:'no-store',headers:{authorization:'Bearer '+d.jeton,accept:o.brut?'application/vnd.github.raw+json':'application/vnd.github+json'},body:o.b?JSON.stringify(o.b):undefined});
-  if(!q.ok)throw{http:q.status};return o.brut?q:q.json();
+  if(!q.ok)throw{http:q.status};return o.brut?q:o.vide?null:q.json();
 }
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b instanceof Blob?b:new Blob([b]))});
 const errG=e=>!e?.http?'Envoi en attente du réseau':e.http===401?'Jeton GitHub refusé ou expiré':e.http===403||e.http===404?'Le jeton n’a pas accès au dépôt':'L’envoi vers GitHub a échoué ('+e.http+')';
@@ -1160,7 +1204,7 @@ async function rafraichis(){                      // reconstruit la note ouverte
 async function tire(S){                           // reçoit ce que les autres appareils et Claude ont écrit
   let t;try{t=(await gh('/git/ref/heads/main')).object.sha}catch(e){if(e?.http===404||e?.http===409)return 0;throw e}
   if(t===S.tete)return 0;
-  const A0=(await gh('/git/trees/'+t+'?recursive=1')).tree.filter(f=>f.type==='blob'),J=A0.filter(f=>S.vu[f.path]!==f.sha&&/^((dossiers|rangement|a-ranger)\.json|notes\/.+|pages\/.+|pdf\/.+\.json)$/.test(f.path)),R1={};let k=0,recu=0,maj=false;
+  const A0=(await gh('/git/trees/'+t+'?recursive=1')).tree.filter(f=>f.type==='blob'),J=A0.filter(f=>S.vu[f.path]!==f.sha&&/^((dossiers|rangement|a-ranger)\.json|notes\/.+|pages\/.+|pdf\/.+\.json|jetable\/.+\.json)$/.test(f.path)),R1={};let k=0,recu=0,maj=false;
   await Promise.all(Array.from({length:6},async()=>{while(k<J.length){const f=J[k++];R1[f.path]=await(await gh('/git/blobs/'+f.sha,{brut:1})).json()}}));
   const doubles=[],touches=new Set();
   if(R1['dossiers.json']){for(const d of R1['dossiers.json']){const l=dossiers.get(d.id);if(!l||d.maj>l.maj){dossiers.set(d.id,{...d,sale:true,lu:true});maj=true}}S.dj=triD(R1['dossiers.json'])}
@@ -1180,6 +1224,7 @@ async function tire(S){                           // reçoit ce que les autres a
   }
   for(const o of doubles){const c=vivants().find(c=>c.pages.includes(o.id));if(!c)continue;const q={...neufP(),d:o.d,T:null,pins:o.pins||[],maj:o.maj,sale:true};pages.set(q.id,q);c.pages.splice(c.pages.indexOf(o.id)+1,0,q.id);c.v[q.id]=q.maj;c.dates[q.id]=c.dates[o.id]||q.maj;c.nt[q.id]=T(q).length;if(c.fp[o.id]){c.fp[q.id]=c.fp[o.id];q.pdf={f:c.fp[o.id][0],n:c.fp[o.id][1]};q.h=c.fp[o.id][2]}c.maj=Date.now();c.sale=true;touches.add(c.id);S.p[o.id]=o.maj}
   if(doubles.length)info('Une page modifiée sur deux appareils : les deux versions sont gardées.',null,null,5000);
+  await recoitJet(J,R1,A0,S);
   for(const f of A0)S.vu[f.path]=f.sha;for(const p of Object.keys(S.vu))if(!A0.some(f=>f.path===p))delete S.vu[p];S.tete=t;
   if(maj)arbre();
   const q=R1['rangement.json'];if(q?.maj&&q.maj!==S.tri){const N=new Map();for(const[i,x]of Object.entries(q.pages||{})){const c=vivants().find(c=>c.pages.includes(i));if(c&&aTrier(c).includes(i)){if(!N.has(c))N.set(c,{});N.get(c)[i]=x}}for(const[c,x]of N)appliqueTri(c,x);S.tri=q.maj}
@@ -1193,11 +1238,12 @@ async function copie(forte){                      // reçoit, puis envoie ce qui
   gEnCours=true;let recu=0;
   try{
     for(let essai=0;;essai++){
-      await local();let S=await llit('g');if(!S?.vu)S=etatVide();S.f??={};recu+=await tire(S);
+      await local();let S=await llit('g');if(!S?.vu)S=etatVide();S.f??={};etatJet(S);recu+=await tire(S);
       const F=[],suite=[],dj=triD([...dossiers.values()]);if(dj!==S.dj){F.push({path:'dossiers.json',content:dj});suite.push(()=>S.dj=dj)}
       for(const c of cahiers.values())if(c.maj&&c.maj!==S.c[c.id]){const m=c.maj;F.push({path:`notes/${c.id}.json`,content:JSON.stringify(docC(c))});suite.push(()=>S.c[c.id]=m);
         for(const i of c.pages)if(c.v[i]&&S.p[i]!==c.v[i]){const v0=c.v[i],p=pages.get(i),o=p&&!p.vide?docP(p):await llit('p:'+i);if(o){F.push({path:`pages/${i}.json`,content:JSON.stringify({id:i,d:o.d,pins:o.pins,maj:o.maj})});suite.push(()=>S.p[i]=v0)}}}
       for(const f of fichiers.values())if(!S.f[f.id]){const o=await llit('f:'+f.id);if(o){F.push({path:`pdf/${f.id}.pdf`,b64:await b64(o)});F.push({path:`pdf/${f.id}.json`,content:JSON.stringify({id:f.id,nom:f.nom})});suite.push(()=>S.f[f.id]=1)}}
+      await envoieJet(F,suite,S);
       if(moteur()==='partage'){                   // pages à lire par Claude, en images légères
         const att=[],vu=new Set();let nb=0;
         for(const c of enAttente()){const l=aTrier(c),pg=[];for(const i of l){if(nb>=40)break;nb++;vu.add(i);const v0=(c.nt[i]||0)+1,u=`a-ranger/${i}.webp`;if(S.im[i]===undefined&&S.vu[u])S.im[i]=v0;if(S.im[i]!==v0){const p=await chercheP(c,i);if(p.vide)continue;const k=await imagePage(p,1.15),q=await new Promise(r=>k.toBlob(r,'image/webp',.7));F.push({path:u,b64:await b64(q)});suite.push(()=>S.im[i]=v0)}pg.push({id:i,n:c.pages.indexOf(i)+1,image:u,date:new Date(c.dates[i]||c.cree).toISOString()})}
@@ -1208,7 +1254,7 @@ async function copie(forte){                      // reçoit, puis envoie ce qui
       if(F.length){if(!await pousse(F,S)){if(essai<4)continue;throw{http:409}}for(const g0 of suite)g0()}
       await lmet('g',S);break;
     }
-    ls.set('cahier.copie',Date.now());gEtat='';if(!$('bib').hidden)etat('À jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));if(forte)info(recu?recu+(recu>1?' notes reçues':' note reçue')+', tout est à jour':'Notes envoyées dans '+depot().repo.split('/')[1]);
+    apresSync();ls.set('cahier.copie',Date.now());gEtat='';if(!$('bib').hidden)etat('À jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));if(forte)info(recu?recu+(recu>1?' notes reçues':' note reçue')+', tout est à jour':'Notes envoyées dans '+depot().repo.split('/')[1]);
   }catch(e){gEtat=errG(e);if(forte)info(gEtat,null,null,5000);else if(e?.http===401)etat(gEtat);if(!e?.http||e.http>=500||e.http===409)planifie(300000)}
   gEnCours=false;if(ouvert==='menu'&&forte)panneauMenu();
 }
@@ -1227,6 +1273,406 @@ async function recupere(){await lmet('g',null);info('Lecture du dépôt…',null
 document.addEventListener('visibilitychange',()=>{if(document.hidden)copie();else planifie(1500)});
 addEventListener('online',()=>{planifie(2000);trie()});
 setInterval(()=>{if(!document.hidden)copie()},60000);
+
+/* ---------- Jetable : exos, boosts, feuilles de rappel, brouillons ---------- */
+// Une séance porte le même identifiant que la note où l'on écrit. Dépôt privé : jetable/seances/<id>.json, jetable/bilans/<id>.json, jetable/profil.json.
+const DELAI=7*864e5;
+const TYPES={exo:'Exo',boost:'Boost',rappel:'Feuille de rappel',libre:'Brouillon'},MAT={maths:'Maths',pc:'Physique-chimie',svt:'SVT',autre:'Autre'};
+const ETATS={ok:'réussie',cours:'en cours',donnee:'réponse donnée'};
+const VERD={juste:['Correcte','✓','#0b7a3b'],incomplet:['Correcte, mais incomplète','~','#a86a00'],faux:['Incorrecte','✕','#c9201f'],illisible:['À relire ensemble','?','#5b6b63']};
+const ECHELONS=['une relance sans contenu, par exemple une donnée pas encore utilisée ou une question à se poser','le domaine concerné, sans nommer l’outil','l’outil (loi, propriété, méthode), sans dire comment l’appliquer','le premier pas (système, équation, structure de la réponse), sans le faire','le pas suivant, un seul, en lui laissant le dernier calcul ou la dernière phrase'];
+const seances=new Map(),bilans=new Map(),RECU={};let profil={},jv=false,jc=null,saisie='',aval=null,refs=new Map();
+const sea=()=>cah?.jet?seances.get(cah.id)||null:null;
+const formeS=s=>{s.q??=[];s.fil??=[];s.vus??={};s.jour??=[];s.i??=0;s.type??='exo';s.matiere??='autre';s.titre??=TYPES[s.type];s.cree??=Date.now();s.maj??=0;s.et??=1;s.tps??=0;for(const q of s.q){q.n=String(q.n);q.s??='';q.ind??=0;q.it??=0;q.e??='';q.c??=''}return s};
+const nu2=o=>{const q=JSON.parse(JSON.stringify(o));delete q.sale;delete q.err;return q};
+const ldel=k=>loc('readwrite',s=>s.delete(k));
+const minutes=n=>n<60?n+' min':Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');
+const tj=new Map();
+function saliS(s){s.maj=Date.now();s.sale=true;if(s.fil.length>80){const k=s.fil.length-80;s.fil=s.fil.slice(k);if(s.der!=null)s.der-=k}seances.set(s.id,s);lmet('s:'+s.id,{...nu2(s),sale:true});clearTimeout(tj.get(s.id));tj.set(s.id,setTimeout(()=>poseS(s),900));planifie(8000)}
+async function poseS(s){if(!db||!seances.has(s.id))return;const m=s.maj;try{await db.doc('seances/'+s.id).set(nu2(s));if(s.maj===m){s.sale=false;lmet('s:'+s.id,nu2(s))}}catch{tj.set(s.id,setTimeout(()=>poseS(s),20000))}}
+async function poseB(b){b.maj=Date.now();planifie(8000);bilans.set(b.id,b);await lmet('b:'+b.id,{...nu2(b),sale:true});if(!db)return;try{await db.doc('bilans/'+b.id).set(nu2(b));b.sale=false;lmet('b:'+b.id,nu2(b))}catch{setTimeout(()=>poseB(b),20000)}}
+const echeance=s=>s.garde?0:s.fin?s.fin+DELAI:s.type==='libre'?Math.max(s.cree,cahiers.get(s.id)?.maj||0)+DELAI:0;
+// Synchronisation avec le dépôt, appelée par tire() et copie()
+const F_JET=/^jetable\/(?:(seances|bilans)\/(.+)|(profil))\.json$/;
+function etatJet(S){if(S.s)return;S.s={};S.b={};S.tete='';for(const p of Object.keys(S.vu))if(p.startsWith('jetable/'))delete S.vu[p]}   // première fois : tout relire
+async function recoitJet(J,R1,A0,S){
+  for(const f of J){const m=f.path.match(F_JET);if(!m)continue;const o=R1[f.path];jetNeuf=true;
+    if(m[3]){profil=o;await lmet('profil',o);continue}
+    if(m[1]==='bilans'){const l=bilans.get(m[2]);if(!l||(o.maj||0)>=(l.maj||0)){bilans.set(m[2],{...o,id:m[2]});await lmet('b:'+m[2],{...o,id:m[2]})}S.b[m[2]]=o.maj||0;continue}
+    const l=seances.get(m[2]);S.s[m[2]]=o.maj;if(!l||o.maj>l.maj){const n=formeS({...o,id:m[2]});if(l){for(const k of Object.keys(l))delete l[k];Object.assign(l,n)}else seances.set(n.id,n);await lmet('s:'+m[2],nu2(n))}}
+  const la=new Set(A0.map(f=>f.path));
+  for(const id of Object.keys(S.s))if(!la.has(`jetable/seances/${id}.json`)){delete S.s[id];jetNeuf=true;if(seances.has(id))await jette(id)}
+  for(const id of Object.keys(S.b))if(!la.has(`jetable/bilans/${id}.json`)){delete S.b[id];bilans.delete(id);await ldel('b:'+id)}
+  relie();
+}
+async function envoieJet(F,suite,S){
+  for(const s of seances.values())if(S.s[s.id]!==s.maj){const m=s.maj;F.push({path:`jetable/seances/${s.id}.json`,content:JSON.stringify(nu2(s))});suite.push(()=>S.s[s.id]=m)}
+  for(const b of bilans.values())if(S.b[b.id]!==(b.maj||0)){const m=b.maj||0;F.push({path:`jetable/bilans/${b.id}.json`,content:JSON.stringify(nu2(b))});suite.push(()=>S.b[b.id]=m)}
+  const P=await llit('poub')||[];if(P.length){const deja=new Set(F.map(f=>f.path)),L=P.filter(p=>S.vu[p]&&!deja.has(p));for(const p of L)F.push({path:p,sha:null});for(const p of P){const m=p.match(F_JET);if(m)delete S[m[1]==='bilans'?'b':'s'][m[2]]}if(L.length)suite.push(()=>lmet('poub',[]));else await lmet('poub',[])}
+}
+function relie(){for(const s of seances.values()){const c=cahiers.get(s.id);if(c&&!c.suppr&&!c.jet){Object.assign(c,{jet:s.type,dossier:null,auto:false,ta:false,titre:s.titre});delete c.doute;saliC(c)}}}   // une note existante devient la séance du même identifiant
+const poubelle=async l=>{await lmet('poub',[...new Set([...(await llit('poub')||[]),...l])]);planifie(8000)};
+let purgeEn=false;async function purge(){if(purgeEn)return;purgeEn=true;for(const s of [...seances.values()]){const e=echeance(s);if(e&&e<Date.now()&&!(s.id===cah?.id&&$('bib').hidden))await jette(s.id)}purgeEn=false}
+let jetNeuf=false;async function apresSync(tout){relie();await purge();if(tout||jetNeuf){jetNeuf=false;titre();majBib();if(!g&&!$('sea').contains(document.activeElement))seaVue()}guette()}
+async function jette(id){                         // efface pour de bon les pages, les fichiers et la séance ; le bilan reste
+  const c=cahiers.get(id),s=seances.get(id);seances.delete(id);refs.delete(id);const X=['jetable/seances/'+id+'.json'];if(s?.att?.id)videRelais(s.att);
+  if(c){
+    if(c===cah){const o=vivants().find(q=>q!==c&&!q.jet)||neufC('Première note');await ouvrir(o)}
+    const P=[...c.pages],F=new Set(Object.values(c.fp).map(f=>f[0]));
+    Object.assign(c,{suppr:true,pages:[],v:{},fp:{},sup:[],etq:{},dates:{},tri:{},nt:{}});saliC(c);X.push(...P.map(p=>`pages/${p}.json`),...[...F].flatMap(f=>[`pdf/${f}.pdf`,`pdf/${f}.json`]));
+    for(const p of P){pages.delete(p);cache.delete(p);await ldel('p:'+p);if(db){const o=await db.doc('pages/'+p).get().catch(()=>null);for(let i=1;i<(o?.data()?.lots||1);i++)await db.doc(`pages/${p}/suite/${i}`).delete().catch(()=>{});await db.doc('pages/'+p).delete().catch(()=>{})}}
+    for(const f of F){const a=fichiers.get(f)?.asset;fichiers.delete(f);await ldel('f:'+f);await ldel('x:'+f);if(db)await db.doc('fichiers/'+f).delete().catch(()=>{});if(a&&assets)await assets.delete(a).catch(()=>{})}
+    await ldel('m:'+id);
+  }
+  await ldel('s:'+id);await ldel('r:'+id);await poubelle(X);
+}
+async function ouvreJet(id){
+  const s=seances.get(id);let c=cahiers.get(id);
+  if(!c||c.suppr){c=Object.assign(neufC(s.titre),{id,jet:s.type});saliC(c)}
+  aval=null;saisie='';if(c!==cah)await ouvrir(c);ferme();montreNote();encre(s);seaVue();
+}
+const encre=s=>{if(s?.type==='rappel'&&!s.fin){R.outil='stylo';R.c=Math.min(s.et,3)-1;garde();majBarre()}};
+let tj0=0;function chrono(){const s=sea(),n=Date.now();if(s&&!s.fin){const d=n-tj0;if(d>0&&d<18e4)s.tps+=d}tj0=n}
+
+/* Bibliothèque */
+function majJet(){
+  const n=[...seances.values()].filter(s=>!s.fin).length,o=$('ong'),b0=bt('Mes cours','',()=>{jv=false;majBib()}),b1=bt('Jetable','',()=>{jv=true;majBib();$('bib').scrollTop=0;copie()});
+  b0.setAttribute('aria-pressed',!jv);b1.setAttribute('aria-pressed',jv);if(n)b1.append(el('b','',n));o.replaceChildren(b0,b1);
+  $('bib').classList.toggle('jv',jv);const J=$('jet');J.hidden=!jv;if(!jv)return;
+  let fin0=[];const nv=el('div','jn');for(const[k,t]of[['exo','Énoncé en photo, en PDF ou copié. Correction et indices à côté de la page.'],['boost','Quelques items sur une notion que tu viens d’apprendre.'],['rappel','Noir sans aide, bleu avec le plan, puis une correction.'],['libre','Pages libres, effacées 7 jours après ta dernière écriture.']]){const b=bt(TYPES[k],'',()=>k==='libre'?creeJet({type:'libre',titre:'Brouillon du '+jour(Date.now())}):panneauNeuf(k));b.append(el('small','',t));nv.append(b)}
+  J.replaceChildren(nv);
+  const l=[...seances.values()].sort((a,b)=>Math.max(b.maj,cahiers.get(b.id)?.maj||0)-Math.max(a.maj,cahiers.get(a.id)?.maj||0));
+  const lig=s=>{
+    const d=el('div','jl'),b=bt(s.titre,'',()=>ouvreJet(s.id)),e=echeance(s),r=e?Math.max(1,Math.ceil((e-Date.now())/864e5)):0,ok=s.q.filter(q=>q.s==='ok').length;
+    b.append(el('small','',[TYPES[s.type]+(s.matiere!=='autre'?', '+MAT[s.matiere]:''),s.type==='rappel'?['','passage 1','passage 2','corrigée'][s.et]:s.q.length?`${ok} question${ok>1?'s':''} réussie${ok>1?'s':''} sur ${s.q.length}`:'',!cahiers.has(s.id)?'pas encore commencé':'',s.garde?'gardé':e?`effacé dans ${r} jour${r>1?'s':''}`:''].filter(Boolean).join(' · ')));
+    d.append(b);if(e||s.garde)d.append(bt(s.garde?'Ne plus garder':'Garder','g',()=>{s.garde=!s.garde;saliS(s);majBib()}));d.append(points(s.titre,()=>panneauJet(s)));return d};
+  const en=l.filter(s=>!s.fin),fi=l.filter(s=>s.fin);
+  J.append(el('h2','','En cours'));if(en.length)J.append(...en.map(lig));else J.append(el('p','','Rien en cours. Une séance commencée reste ici tant que tu ne l’as pas terminée.'));
+  if(depot()&&moteur()!=='cle'){
+    const d=el('div','jl'),t=el('span','','Réponse dans la page');t.style.cssText='flex:1;padding:12px 2px;font-weight:600;line-height:1.35';t.append(el('small','',essai?'Essai en cours…':relais()?'Active. Claude répond ici en une minute environ.':'Inactive. « Corriger » ouvre l’appli Claude, puis tu colles sa réponse ici.'));
+    d.append(t,relais()?bt('Couper','g',()=>{ls.set('cahier.relais',false);majBib()}):bt('Essayer','g',essaie));fin0=[el('h2','','Réglage'),d]}
+  if(fi.length)J.append(el('h2','','Terminés'),el('p','','Les pages s’effacent 7 jours après la fin. Le bilan reste.'),...fi.map(lig));
+  const B=[...bilans.values()].sort((a,b)=>b.date-a.date);
+  if(B.length){J.append(el('h2','','Suivi'));for(const o of B.slice(0,60)){const d=el('div','jl'),b=bt(o.titre,'',()=>panneauBilan(o));b.append(el('small','',jour(o.date)+' · '+resume(o)+(o.verse?'':' · pas encore dans ton suivi du projet')));d.append(b);J.append(d)}}
+  J.append(...fin0);
+}
+const resume=b=>{if(b.type==='rappel'){const p=b.points||[],n=k=>p.filter(x=>x.etat===k).length;return p.length?`${n('noir')} en noir, ${n('bleu')} en bleu, ${n('manquant')} manquant${n('manquant')>1?'s':''}`:'pas de détail'}const q=b.questions||[],a=q.filter(x=>x.s==='ok').length;return`${a} question${a>1?'s':''} réussie${a>1?'s':''} sur ${q.length}`};
+function panneauBilan(b){
+  panneau('bilan',b.titre);corps.append(el('p','att',[TYPES[b.type],MAT[b.matiere]||'',jour(b.date),b.duree?minutes(b.duree):''].filter(Boolean).join(' · ')));bilanCorps(corps,b);
+  const r=el('div','rg');r.style.marginTop='18px';r.append(bt('Supprimer ce bilan','b',async()=>{bilans.delete(b.id);await ldel('b:'+b.id);await poubelle(['jetable/bilans/'+b.id+'.json']);ferme();majBib()}));corps.append(r);
+}
+function bilanCorps(z,b){
+  const d=el('div','rep');z.append(d);if(b.texte)libs().catch(()=>{}).then(()=>rendreS(d,b.texte));
+  for(const q of b.questions||[]){const l=el('div','l'),t=el('span','','Question '+q.n+' : '+(ETATS[q.s]||'non traitée')),x=[q.it?`${q.it} indice${q.it>1?'s':''}`:'',...(q.err||[])].filter(Boolean).join(', ');if(x)t.append(el('small','',x));l.append(t);z.append(l)}
+  for(const p of b.points||[]){const l=el('div','l'),t=el('span','',p.t);t.append(el('small','',p.p+', '+({noir:'su seul',bleu:'revenu avec le plan',manquant:'manquant'}[p.etat]||p.etat)));l.append(t);z.append(l)}
+}
+function panneauJet(s){
+  panneau('jet','Séance');const i=champT(s.titre,'Titre');corps.append(el('h3','','Titre'),i);const r=el('div','rg');r.style.marginTop='18px';
+  const ok=()=>{const t=i.value.trim();if(t){s.titre=t;const c=cahiers.get(s.id);if(c){c.titre=t;saliC(c)}saliS(s)}ferme();titre();majBib();seaVue()};i.onkeydown=e=>{if(e.key==='Enter')ok()};r.append(bt('Enregistrer','b p',ok));
+  if(s.fin)r.append(bt('Rouvrir','b',()=>{s.fin=0;saliS(s);ferme();majBib();seaVue()}));
+  const x=bt('Supprimer maintenant','b',async()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent='Confirmer, sans retour possible';return}ferme();info('Suppression…');await jette(s.id);bib();info('Séance supprimée')});r.append(x);corps.append(r);
+}
+
+/* Création */
+let lot=[];
+function panneauNeuf(k,c){                        // c : note existante à transformer en exo
+  lot=[];panneau('neuf',c?'Passer en exo jetable':TYPES[k]);
+  const rap=k==='rappel',boost=k==='boost',t=el('textarea');t.id='enonce';t.style.cssText='width:100%;height:'+(boost?64:130)+'px';t.placeholder=boost?'Notion à travailler, par exemple : inverse d’une matrice par le système PX = Y':rap?'Cours du jour, par exemple : SVT CH08, les lipides I)A)':'Copie ou décris l’énoncé, ou ajoute-le en photo ci-dessous';t.ariaLabel=t.placeholder;
+  corps.append(el('p','att',boost?'Claude prépare cinq items de plus en plus durs.':rap?'Ajoute le cours du jour en PDF ou en photos : Claude en tire le plan à indices, puis la correction.':c?'Ajoute l’énoncé pour une correction plus sûre. Sans énoncé, Claude juge à partir de tes pages.':visible()?'Claude découpe l’énoncé en questions, puis tu travailles une question à la fois.':'Claude résout d’abord l’exercice et garde le corrigé caché. Tu peux commencer à écrire pendant ce temps.'),t);
+  const fl=el('p','att'),maj=()=>{fl.textContent=lot.length?lot.length+' fichier'+(lot.length>1?'s':'')+' : '+lot.map(f=>f.name).join(', '):''};
+  if(!boost){const r=el('div','rg');r.style.marginTop='12px';const pr=(id)=>{const f=$(id);f.onchange=()=>{lot.push(...f.files);f.value='';maj()};f.click()};r.append(bt('Prendre en photo','b',()=>pr('f-jp')),bt('PDF ou images','b',()=>pr('f-jf')));corps.append(r,fl)}
+  const m=el('select');m.id='matiere';m.ariaLabel='Matière';for(const q in MAT){const o=el('option','',MAT[q]);o.value=q;m.append(o)}m.value=ls.get('cahier.matiere','maths');corps.append(el('h3','','Matière'),m);
+  const e=el('p','err');corps.append(e);const r2=el('div','rg');
+  r2.append(bt(c?'Passer en exo':'Commencer','b p',async()=>{
+    const x=t.value.trim();if(!c&&!x&&!lot.length){e.textContent=rap?'Ajoute le cours du jour, ou écris au moins son titre.':boost?'Écris la notion à travailler.':'Il me faut un énoncé : photo, PDF ou texte.';return}
+    ls.set('cahier.matiere',m.value);const F=lot;lot=[];ferme();
+    await creeJet({type:k,matiere:m.value,src:x,titre:c?c.titre:boost?x.slice(0,60):TYPES[k]+' du '+jour(Date.now())},F,c)}));corps.append(r2);
+}
+async function enPdf(l){                          // photos → un seul PDF
+  if(!window.jspdf)await script('lib/jspdf.umd.min.js');let d=null;
+  for(const f of l){const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,2000/Math.max(b.width,b.height)),c=el('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const h=Math.round(W*c.height/c.width),o=W>h?'l':'p';if(d)d.addPage([W,h],o);else d=new jspdf.jsPDF({unit:'px',format:[W,h],orientation:o,hotfixes:['px_scaling'],compress:true});d.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,W,h)}
+  return new File([d.output('blob')],'Énoncé.pdf',{type:'application/pdf'});
+}
+async function creeJet(o,F=[],c){
+  const s=formeS({...o,id:c?.id||uid()});if(c){c.jet=s.type;c.dossier=null;c.auto=false;saliC(c)}else{c=Object.assign(neufC(s.titre),{id:s.id,jet:s.type});cahiers.set(c.id,c)}
+  try{
+    if(F.length){info('Lecture des fichiers…',null,null,60000);const im=F.filter(f=>/^image\//.test(f.type)),D0_=F.filter(f=>!im.includes(f));if(im.length)D0_.push(await enPdf(im));
+      if(s.type==='rappel'){const l=[];for(const f of D0_){const id='ref'+uid(),d=await docPdf(id,await f.arrayBuffer());for(let n=1;n<=d.numPages;n++)l.push(await jpeg(await dessinePdf({pdf:{f:id,n}},1.5)))}refs.set(s.id,l);s.nref=l.length;await lmet('r:'+s.id,l)}
+      else{const pg=[];for(const f of D0_)pg.push(...await lisPdf(f));const ids=[];for(const q of pg){const id=uid();ids.push(id);c.fp[id]=q;c.dates[id]=Date.now()}c.pages.unshift(...ids);s.enp=ids}
+      $('toast').hidden=true}
+  }catch(e){info('Un fichier n’a pas pu être lu',null,null,5000)}
+  saliC(c);saliS(s);if(c===cah)await ouvrir(c);await ouvreJet(s.id);if(s.type!=='libre'&&(s.src||s.enp?.length||s.nref)&&!(s.type==='rappel'&&visible()))prepare(s);
+}
+const jpeg=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+const FORMAT_Q=`Réponds exactement sous cette forme, sans rien avant ni après :
+TITRE: titre court de l'exercice
+=== QUESTION 1
+énoncé complet de la question
+--- CORRIGE
+corrigé de la question
+=== QUESTION 2
+…
+Règles de forme :
+- Reprends la numérotation d'origine (1, 2a, B.3…). Répète dans chaque énoncé les données qu'il faut pour le lire seul.
+- Une fonction ou un calcul n'est jamais coupé dans une phrase : la phrase finit par deux points, l'expression entière va sur sa propre ligne.
+- Formules en LaTeX entre $…$ ou $$…$$ sur une seule ligne. Markdown simple, sans titre.
+- Corrigé : les étapes et les résultats, vérifiés par un second calcul, avec unités et chiffres significatifs s'il y en a. Concis.`;
+const SANS_COR=FORMAT_Q.replace(/--- CORRIGE\ncorrigé de la question\n/,'').replace(/\n- Corrigé :[^\n]*/,'\n- L\'étudiant lira ta réponse : n\'écris ni corrigé, ni résultat, ni indice.');
+async function prepare(s){                        // Claude résout l'exercice, ou tire le plan du cours, une seule fois
+  if(jc)return;const rap=s.type==='rappel';let im=[];
+  if(rap)im=refs.get(s.id)||await llit('r:'+s.id)||[];else for(const id of s.enp||[]){const f=cahiers.get(s.id)?.fp[id];if(f)im.push(await jpeg(await dessinePdf({pdf:{f:f[0],n:f[1]}},1.5)))}
+  im=await planches(im);
+  const cons=rap?`Tu prépares la feuille de rappel du soir d'un étudiant de première année de BCPST. Il a déjà écrit de mémoire tout ce qu'il savait ; tu lui donnes maintenant un plan à indices, puis tu corrigeras d'après la référence.
+${im.length?'Les images sont les pages de son cours du jour.':'Il n\'a pas joint son cours : appuie-toi sur le programme de BCPST et signale-le en première ligne du plan.'}${s.src?'\nCours du jour : '+s.src:''}
+Réponds exactement sous cette forme, sans rien avant ni après :
+TITRE: matière, chapitre et partie
+=== PLAN
+le plan à indices
+${visible()?'':'=== REFERENCE\nle contenu du cours\n'}Plan : titres et sous-titres du cours, dans l'ordre, en liste Markdown. Sous chaque sous-partie, un à trois éléments clés qui nomment le thème ou la question, jamais la réponse (« conditions de validité de la loi », « schéma attendu : … », « un exemple du cours à citer »). Interdits : valeur, signe, sens de variation, conclusion, étape de mécanisme, formule, terme technique ou nom propre à retrouver. Pour un nom propre, dis qu'il y en a un et à quoi il se rattache. L'indice ne doit pas permettre de répondre à quelqu'un qui n'a pas suivi le cours.${visible()?'\nLe plan sera lu par l\'étudiant : n\'écris rien d\'autre.':'\nRéférence : tout ce que contiennent les pages (définitions, mécanismes, valeurs, formules, exemples, schémas décrits avec leurs légendes), sans aucun ajout de ta part. Signale entre crochets ce qui est illisible.'}`
+  :s.type==='boost'?`Prépare un entraînement court pour un étudiant de première année de BCPST sur cette notion, qu'il vient d'apprendre : ${s.src}
+Cinq items indépendants d'application, de difficulté croissante : le premier demande la démarche directe, le dernier contient un piège simple. Varie les données. Aucune formule ni méthode rappelée dans les énoncés. Reste au programme de BCPST.
+${visible()?SANS_COR:FORMAT_Q}`
+  :`Un étudiant de première année de BCPST va travailler cet exercice. ${im.length?'Les images montrent l\'énoncé.':''}${s.src?'\nTexte fourni : '+s.src:''}
+Recopie l'énoncé question par question, sans rien changer au fond ni ajouter d'aide${visible()?'. Ne résous rien.\n'+SANS_COR:', puis résous chaque question.\n'+FORMAT_Q}`;
+  await appelle(s,'prep',cons,im,{},true);
+}
+RECU.prep=(s,r)=>{
+  const T0='\n'+r.text.replace(/^```\w*\s*$/gm,''),rap=s.type==='rappel';
+  const ti=T0.match(/^TITRE:\s*(.+)$/m)?.[1]?.trim();if(ti){s.titre=ti.slice(0,90);const c=cahiers.get(s.id);if(c){c.titre=s.titre;saliC(c)}titre()}
+  if(rap){const p=(t)=>[...T0.matchAll(new RegExp('^=== '+t+'\\s*\\n([\\s\\S]*?)(?=^=== |^TITRE:|(?![\\s\\S]))','gm'))].map(m=>m[1].trim()).join('\n\n');s.plan=p('PLAN');s.ref=p('R[ÉE]F[ÉE]RENCE');if(!s.plan)s.err='Le plan n’a pas pu être lu. Réessaie.'}
+  else{const l=[...T0.matchAll(/^=== QUESTION\s+(.+?)\s*\n([\s\S]*?)(?=^=== QUESTION|(?![\s\S]))/gm)].map(m=>{const[e,...c]=m[2].split(/^--- ?CORRIG[ÉE].*$/m);return{n:m[1].replace(/[.:)]+$/,''),e:e.trim(),c:c.join('').trim()}});if(l.length){const av=s.q;s.q=l;formeS(s);for(const q of s.q){const o=av.find(x=>x.n===q.n);if(o)Object.assign(q,{s:o.s,ind:o.ind,it:o.it})}s.i=Math.min(s.i,s.q.length-1)}else s.err='L’énoncé n’a pas pu être découpé. Réessaie, ou copie-le en texte.'}
+  if(!s.err){s.pret=1;if(s.ref){refs.delete(s.id);ldel('r:'+s.id)}}
+};
+async function planches(l){                       // au plus 8 images : les pages en trop sont mises côte à côte
+  if(l.length<=8)return l;const par=Math.ceil(l.length/8),o=[];
+  for(let i=0;i<l.length;i+=par){const B=await Promise.all(l.slice(i,i+par).map(b=>createImageBitmap(b))),c=el('canvas');c.width=B.reduce((n,b)=>n+b.width+20,-20);c.height=Math.max(...B.map(b=>b.height));const q=c.getContext('2d');q.fillStyle='#888';q.fillRect(0,0,c.width,c.height);let X=0;for(const b of B){q.drawImage(b,X,0);X+=b.width+20}o.push(await jpeg(c))}
+  return o;
+}
+
+/* Dialogue avec Claude */
+const REGLES_EXO=`Tu fais travailler un étudiant de première année de prépa BCPST. Il cherche et écrit à la main ; tu juges et tu relances, sans jamais résoudre à sa place.
+Règles :
+- Réponds en français, directement, sans préambule ni compliment, en 90 mots au plus.
+- Ne donne jamais la bonne valeur, la ligne corrigée ni la formulation correcte. Le corrigé ci-dessous est pour toi seul : n'en révèle rien, même s'il insiste.
+- Lis chaque ligne avant de juger et refais le calcul de ton côté. Sa démarche peut différer du corrigé : juge-la pour elle-même.
+- Écriture ambiguë (1 ou 4, 3 ou −, un signe, un indice) : dis ta lecture et ton doute au lieu de compter une faute.
+- Ce qui est barré ou raturé est ignoré.
+- Toute ligne fausse non barrée est signalée, même si le résultat est juste : cite-la ou situe-la et dis en une phrase ce qui cloche, sans la corriger.
+- Dis ce qui est juste et ce qui est faux ou manquant.
+- Résultat juste par un raisonnement faux : faux. Résultat juste sans unité ou sans une justification qu'un correcteur de concours exigerait : incomplet.
+- Un fait trivial ou un calcul élémentaire n'a pas à être justifié.
+- Entraînement : juge le fond. Remarques de rédaction seulement pour une démonstration.
+- N'emploie pas la tournure « ce n'est pas X, c'est Y ».
+- Formules en LaTeX entre $…$ ou $$…$$. Markdown simple, sans titre.`;
+const SUIVI_Q=`Commence par une ligne de suivi par question traitée dans ces images, et seulement celles-là, exactement sous cette forme :
+>>> numéro | juste, incomplet, faux ou illisible | fini ou encours | avance ou bloque | nature de l'erreur en 3 à 8 mots, ou -
+« fini » : toute la question est traitée et juste. « avance » : il a franchi une étape depuis la dernière fois.
+Puis une ligne vide, puis `;
+const qc=s=>s.q[s.i]||null;
+const sig=t=>{const a=t.a,n=a.length;let h=n;for(const k of[0,1,n-3,n-2,(n/6|0)*3])h=Math.imul(h^Math.round(a[k]*U),16777619)>>>0;return h.toString(36)};
+function nouveaux(s){const l=[];for(const p of vue){const vu=new Set(s.vus[p.id]||[]),n=T(p).filter(t=>!vu.has(sig(t)));if(n.length)l.push({p,b:union(n.map(t=>t.b))})}return l}
+async function clichesDe(l,max){                  // l'écriture nouvelle en gros plan, puis les pages entières s'il reste de la place
+  const im=[],page=o=>vue.indexOf(o.p)+1;let v0=[];
+  for(const o of l){await fondNet(o.p,1.6).catch(()=>{});const y0=bor(o.b[1]-36,0,hp(o.p)),y1=bor(o.b[3]+36,0,hp(o.p)),n=Math.max(1,Math.round((y1-y0)/620));for(let j=0;j<n;j++){const a=y0+(y1-y0)*j/n-(j?44:0),b=y0+(y1-y0)*(j+1)/n;v0.push([o.p,[0,a,W,b],Math.min(2.2,1500/Math.max(W,b-a)),null,`page ${page(o)}, ce qu'il vient d'écrire${n>1?`, partie ${j+1} sur ${n}`:''}`])}}
+  if(v0.length>max)v0=l.slice(-max).map(o=>[o.p,[0,0,W,hp(o.p)],1.5,o.b,`page ${page(o)} entière, l'écriture nouvelle est encadrée en orange`]);
+  else for(const o of l)if(v0.length<max&&(o.b[3]-o.b[1])<hp(o.p)*.72&&T(o.p).length)v0.push([o.p,[0,0,W,hp(o.p)],1.15,o.b,`page ${page(o)} entière pour le contexte, l'écriture nouvelle est encadrée en orange`]);
+  const leg=[];for(const[p,z,e,c,t]of v0){im.push(await blob(photo(p,z,e,c)));leg.push(`Image ${im.length} : ${t}.`)}
+  return[im,leg.join('\n')];
+}
+function contexte(s,toutes){
+  const q=qc(s),m=s.matiere,f=profil.faibles?.[m];
+  return[REGLES_EXO,profil.regles?'Consignes de l\'étudiant :\n'+profil.regles:'',profil.ecriture?'Son écriture : '+profil.ecriture:'',profil.abrev?'Ses abréviations : '+profil.abrev:'',f||s.vigilance?'Erreurs qu\'il a déjà faites, à surveiller sans le lui annoncer : '+[f,s.vigilance].filter(Boolean).join(' '):'',
+    s.q.some(x=>x.e)?'Exercice « '+s.titre+' ». Questions et corrigé :\n'+(toutes?s.q:s.q.filter((x,i)=>Math.abs(i-s.i)<2)).map(x=>`[${x.n}] ${x.e}\nCorrigé : ${!visible()&&x.c||'non fourni, résous-la toi-même avant de juger, sans écrire ta solution'}`).join('\n\n'):'L\'énoncé n\'a pas été fourni : déduis-le de ses pages, et résous l\'exercice de ton côté avant de juger.',
+    q?`Question en cours : ${q.n}.`:'',(h=>h?'Derniers échanges :\n'+h:'')(s.fil.filter(o=>!q||o.n===q.n).slice(-6).map(o=>(o.r==='moi'?'Lui : ':'Toi : ')+o.txt).join('\n'))].filter(Boolean).join('\n\n');
+}
+const visible=()=>voie()==='partage';               // l'échange se lit dans l'appli Claude : on n'y met ni corrigé ni cours résumé
+const relais=()=>!!depot()&&ls.get('cahier.relais',false);
+const voie=()=>moteur()==='cle'?'cle':relais()?'relais':'partage';
+async function appelle(s,k,texte,im,ctx,fort){    // k : prep, corrige, rappel, indice, question, bilan. La suite est dans RECU[k]
+  if(jc||s.att)return false;s.err='';const v0=voie(),ctl=new AbortController(),j=jc={ctl,k,t:'',id:s.id};let r=null,ok=false;
+  document.body.classList.remove('seaplie');seaVue();libs().catch(()=>{});
+  try{
+    if(!reseau())throw{code:'reseau'};
+    if(v0==='cle')r=await parCle([{role:'user',content:texte}],{images:im,signal:ctl.signal,fort,onText:({text})=>{j.t=text;flux()}});
+    else if(v0==='relais'){s.att={k,ctx,id:await demandeRelais(texte,im,ctl.signal),t:Date.now()};ok=true;saliS(s);guette()}
+    else{
+      const o={text:texte},f=im.map((b,i)=>new File([b],`image${i+1}.${/png/.test(b.type)?'png':'jpg'}`,{type:b.type}));if(f.length)o.files=f;navigator.clipboard?.writeText(texte).catch(()=>{});
+      if(!navigator.canShare?.(o))throw{code:'partage'};await navigator.share(o);s.att={k,ctx,t:Date.now()};ok=true;saliS(s)}
+  }catch(e){
+    const c=e?.name==='AbortError'?'cancelled':e?.name==='NotAllowedError'?'geste':e?.http?'relais':e?.code||'upstream_error';
+    if(c!=='cancelled')s.err=c==='reseau'?'Pas de réseau. Continue d’écrire, tu enverras tout ensuite.':c==='geste'?'La demande est prête. Touche encore une fois le bouton pour ouvrir l’appli Claude.':c==='partage'?'Le partage vers l’appli Claude n’est pas possible sur cet appareil. Utilise la tablette.':c==='relais'?errG(e)+'. Réessaie, ou coupe la réponse dans la page depuis l’onglet Jetable.':(ERR[c]||'L’envoi n’a pas abouti. Réessaie.').replace(' Le repère reste sur la page, réessaie plus tard.',' Réessaie plus tard.')}
+  jc=null;await libs().catch(()=>{});if(r){ok=true;recu(s,{k,ctx},r)}else seaVue();return ok;
+}
+function recu(s,a,r){delete s.att;aval=null;saisie='';s.err='';RECU[a.k](s,r,a.ctx||{});saliS(s);redessine();if(cah?.id===s.id)seaVue(true);majBib()}
+async function colle(x){                          // réponse copiée dans l'appli Claude
+  const s=sea();if(!s?.att)return;let t=x||'';if(!t)try{t=await navigator.clipboard.readText()}catch{}
+  t=t.trim();const dem=/^(Tu fais travailler|Tu corriges|Tu prépares|Prépare un|Un étudiant)/.test(t);
+  if(!t||dem){aval='coller';seaVue();if(dem)info('C’est la demande qui est copiée. Copie d’abord la réponse de Claude.',null,null,4500);return}
+  recu(s,s.att,{text:t});
+}
+/* Relais : la demande part sous une étiquette du dépôt privé, une tâche Claude y répond sur la branche claude/r-<id> */
+const enWebp=b=>createImageBitmap(b).then(i=>{const c=el('canvas');c.width=i.width;c.height=i.height;const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.drawImage(i,0,0);return new Promise(r=>c.toBlob(r,'image/webp',.82))});
+async function demandeRelais(texte,im,signal){
+  const id=uid(),tr=await Promise.all(im.map(async(b,i)=>{const w=await enWebp(b);return{path:`image${i+1}.${/webp/.test(w.type)?'webp':'png'}`,mode:'100644',type:'blob',sha:(await gh('/git/blobs',{m:'POST',b:{content:await b64(w),encoding:'base64'}})).sha}}));
+  tr.push({path:'demande.md',mode:'100644',type:'blob',content:texte});if(signal?.aborted)throw{code:'cancelled'};
+  const t=await gh('/git/trees',{m:'POST',b:{tree:tr}}),c=await gh('/git/commits',{m:'POST',b:{message:'Demande '+id,tree:t.sha,parents:[]}});
+  await gh('/git/refs',{m:'POST',b:{ref:'refs/tags/q-'+id,sha:c.sha}});
+  await gh('/releases',{m:'POST',b:{tag_name:'q-'+id,name:'Demande '+id,body:'Demande du cahier au stylet.'}});return id;
+}
+async function videRelais(a){const o={m:'DELETE',vide:1};try{const r=await gh('/releases/tags/q-'+a.id);await gh('/releases/'+r.id,o)}catch{}for(const r of['tags/q-'+a.id,'heads/claude/r-'+a.id])gh('/git/refs/'+r,o).catch(()=>{})}
+const LIMITE=6*6e4;let tgu=0,essai=null;
+function guette(){                                // cherche la réponse toutes les 4 secondes tant qu'une demande attend
+  clearTimeout(tgu);const l=[...seances.values()].filter(s=>s.att?.id&&!s.att.fin);if(essai)l.push({id:'essai',att:essai});if(!l.length||!depot())return;
+  tgu=setTimeout(async()=>{
+    if(reseau()&&!document.hidden)for(const s of l){
+      const a=s.att;let t='';try{t=await(await gh('/contents/reponse.md?ref='+encodeURIComponent('claude/r-'+a.id),{brut:1})).text()}catch{}
+      if(t.trim()){videRelais(a);if(a===essai){essai=null;ls.set('cahier.relais',true);info('Essai réussi en '+duree(a)+'. Les réponses s’afficheront dans la page.',null,null,7000);majBib()}else if(s.att===a)recu(s,a,{text:t})}
+      else if(Date.now()-a.t>LIMITE){if(a===essai){essai=null;videRelais(a);info('Pas de réponse après 6 minutes : le relais n’est pas encore réglé.',null,null,7000);majBib()}else{a.fin=1;s.err='Pas de réponse après 6 minutes.';saliS(s);if(cah?.id===s.id)seaVue()}}}
+    attente();guette()},4000);
+}
+async function essaie(){if(essai)return;info('Essai en cours, compte une à deux minutes.',null,null,5000);try{essai={t:Date.now(),id:await demandeRelais('Essai du relais. Réponds seulement : Relais prêt.',[])};majBib();guette()}catch(e){info(errG(e),null,null,6000)}}
+const duree=a=>{const n=Math.round((Date.now()-a.t)/1000);return n<60?n+' s':Math.floor(n/60)+' min '+String(n%60).padStart(2,'0')};
+function attente(){const d=$('sea-w');if(d&&sea()?.att)d.textContent='Demande envoyée il y a '+duree(sea().att)+'. Compte environ une minute. Tu peux continuer à écrire.'}
+const LIG=/^[\s>]*([^|\n]{1,40}\|\s*(?:juste|incomplet|faux|illisible|noir|bleu|manquant)\b[^\n]*)$/gim;
+const lignes=t=>[...t.matchAll(LIG)].map(m=>m[1].split('|').map(x=>x.trim()));
+const sans=t=>t.replace(LIG,'').replace(/^\s*>{2,3}.*$/gm,'').trim();
+async function corrige(l){
+  const s=sea();if(!s||jc||s.att||s.fin)return;if(s.type==='rappel'){corrigeR(s);return}
+  l??=nouveaux(s);
+  if(!l.length){info('Rien de nouveau depuis la dernière correction','Relire la page',()=>{const p=vue[pageVue()];if(T(p).length)corrige([{p,b:union(T(p).map(t=>t.b))}])},5000);return}
+  const vus={...s.vus};for(const o of l)vus[o.p.id]=[...new Set([...(vus[o.p.id]||[]),...T(o.p).filter(t=>croise(t.b,o.b)).map(sig)])];
+  const[im,leg]=await clichesDe(l,6);
+  await appelle(s,'corrige',contexte(s,true)+'\n\n'+leg+'\n\n'+SUIVI_Q+(s.type==='boost'?'rien d\'autre, sauf si une faute sans conséquence sur le résultat est restée dans un calcul juste : dis alors en une phrase quelle ligne et quelle faute. Une vraie erreur donne le verdict faux, sans dire où elle est.':'ton jugement, question par question. Ne recopie pas l\'énoncé.'),im,{vus,n0:qc(s)?.n||'',z:l.map(o=>[o.p.id,o.b.map(Math.round)])});
+}
+RECU.corrige=(s,r,{vus,n0,z})=>{
+  const v0=lignes(r.text).map(([n,v,f,a,e])=>({n:(n||n0||'').replace(/^question\s*/i,''),v:VERD[v?.toLowerCase()]?v.toLowerCase():'illisible',fini:/^fini/i.test(f||''),av:/^avance/i.test(a||''),err:e&&!/^[-–—]?$/.test(e)?e:''}));
+  for(const o of v0){
+    let q=s.q.find(x=>x.n.toLowerCase()===o.n.toLowerCase());if(!q){if(s.q.some(x=>x.e)){q=qc(s);o.n=q.n}else{q={n:o.n||String(s.q.length+1)};s.q.push(q);formeS(s)}}
+    if(q.s!=='ok'&&q.s!=='donnee')q.s=o.fini&&o.v==='juste'?'ok':'cours';if(o.av||q.s==='ok')q.ind=0;s.jour.push({t:Date.now(),n:q.n,v:o.v,...(o.err?{err:o.err}:{})});
+  }
+  s.vus=vus;s.fil.push({t:Date.now(),r:'cl',k:'corrige',n:v0[0]?.n||n0||'',v:v0.map(o=>[o.n,o.v]),txt:sans(r.text)+(r.truncated?'\n\n*(réponse coupée)*':'')});s.der=s.fil.length-1;
+  if(cah===cahiers.get(s.id))z.forEach(([id,b],i)=>{const o=v0[Math.min(i,v0.length-1)],p=vue.find(q=>q.id===id);if(!o||!p)return;for(const P of vue)if(P.pins.some(q=>q.v&&q.n===o.n)){P.pins=P.pins.filter(q=>!(q.v&&q.n===o.n));if(P!==p)sali(P)}p.pins.push({id:uid(),v:o.v,n:o.n,z:[0,Math.max(14,b[1]),W-20,b[3]],fil:[]});sali(p)});
+  while(qc(s)&&(qc(s).s==='ok'||qc(s).s==='donnee')&&s.i<s.q.length-1&&v0.some(o=>o.n===qc(s).n))s.i++;
+};
+async function dernieres(){const l=vue.filter(p=>T(p).length).slice(-2).map(p=>({p,b:[0,0,W,hp(p)]}));if(!l.length)return[[],''];const im=[],leg=[];for(const o of l){await fondNet(o.p,1.5).catch(()=>{});im.push(await blob(photo(o.p,[0,0,W,hp(o.p)],1.5)));leg.push(`Image ${im.length} : page ${vue.indexOf(o.p)+1} de sa copie.`)}return[im,leg.join('\n')]}
+async function indice(){
+  const s=sea(),q=s&&qc(s);if(!s||jc||s.att)return;const e=Math.min((q?.ind||0)+1,5),[im,leg]=await dernieres();
+  await appelle(s,'indice',contexte(s)+`\n\n${leg}\n\nIl bloque et demande un indice. Donne UN seul indice, en deux phrases au plus, à l'échelon ${e} sur 5 : ${ECHELONS[e-1]}. Pars de l'endroit où il bloque d'après sa copie, sans répéter un indice déjà donné. Aucune réponse glissée dans l'indice.`,im,{n:q?.n||'',e});
+}
+RECU.indice=(s,r,{n,e})=>{
+  const q=s.q.find(x=>x.n===n);if(q){q.ind=e;q.it++;if(!q.s)q.s='cours'}s.fil.push({t:Date.now(),r:'cl',k:'indice',n,e,txt:r.text});s.der=s.fil.length-1;
+};
+async function question(x){
+  const s=sea(),q=s&&qc(s);if(!s||jc||s.att||!x)return;const[im,leg]=await dernieres();
+  const ok=await appelle(s,'question',contexte(s)+`\n\n${leg}\n\nSa question : « ${x} »\nQuestion de cours ou de méthode : corrige d'abord une éventuelle fausse prémisse, puis réponds directement avec un exemple différent de l'exercice, sans l'appliquer à l'exercice. S'il demande s'il va dans la bonne direction : juge seulement les étapes déjà écrites, réponds oui ou non, puis donne un indice sur l'étape suivante. S'il demande une formule du cours : donne seulement celle-là. 120 mots au plus.`,im,{n:q?.n||'',x});
+  if(!ok){saisie=x;aval='question';seaVue()}
+}
+RECU.question=(s,r,{n,x})=>{s.fil.push({t:Date.now(),r:'moi',k:'question',n,txt:x},{t:Date.now(),r:'cl',k:'question',n,txt:r.text});s.der=s.fil.length-1};
+function reponse(){const s=sea(),q=s&&qc(s);if(!q)return;q.s='donnee';s.jour.push({t:Date.now(),n:q.n,v:'reponse'});s.fil.push({t:Date.now(),r:'cl',k:'reponse',n:q.n,txt:q.c||'*Pas de corrigé enregistré pour cette question.*'});s.der=s.fil.length-1;aval=null;saliS(s);seaVue(true)}
+async function corrigeR(s){                       // feuille de rappel : une seule correction, dans l'ordre de la feuille
+  const l=vue.filter(p=>T(p).length),max=6;if(!l.length){info('La feuille est vide');return}
+  const im=[],par=Math.ceil(l.length/max);for(let i=0;i<l.length;i+=par){const g0=l.slice(i,i+par).map(p=>photo(p,[0,0,W,hp(p)],1.6)),c=el('canvas');c.width=g0.reduce((n,q)=>n+q.width+24,-24);c.height=Math.max(...g0.map(q=>q.height));const q=c.getContext('2d');q.fillStyle='#888';q.fillRect(0,0,c.width,c.height);let X=0;for(const o of g0){q.drawImage(o,X,0);X+=o.width+24}im.push(await blob(c))}
+  const nf=im.length,cours=s.ref?[]:await planches(refs.get(s.id)||await llit('r:'+s.id)||[]);im.push(...cours);
+  await appelle(s,'rappel',`Tu corriges la feuille de rappel du soir d'un étudiant de première année de BCPST. ${cours.length?`Les images 1 à ${nf} sont ses pages, dans l'ordre. Les images ${nf+1} à ${nf+cours.length} sont son cours du jour, ta référence.`:'Les images sont ses pages, dans l\'ordre.'} Encre noire : écrit de mémoire. Encre bleue : ajouté avec le plan à indices. Il recopiera en rouge ce qui manquait.
+${profil.ecriture?'Son écriture : '+profil.ecriture+'\n':''}${profil.abrev?'Ses abréviations : '+profil.abrev+'\n':''}
+Plan donné :
+${s.plan||'aucun'}
+
+Référence, son cours du jour :
+${s.ref||cours.length&&'dans les images.'||'non fournie : appuie-toi sur le programme de BCPST et dis-le en première ligne.'}
+
+Règles :
+- Suis l'ordre de sa feuille, numéroté et compact. Commence directement.
+- Ce qui est juste : quelques mots (« c'est bon »), points consécutifs regroupés.
+- Développe seulement ce qui est faux, vide ou marqué « ? » : donne la réponse complète, classée ★★★ indispensable, ★★ attendu ou ★ bonus.
+- Schéma attendu manquant ou faux : dessine-le dans un bloc \`\`\`svg, viewBox large de 480, traits nets, couleurs simples, légendes de 14 au moins qui ne se chevauchent pas. Jamais de schéma en caractères.
+- Termine par ce qui était dans le cours du jour et manque sur la feuille. N'ajoute rien qui ne soit pas dans la référence.
+- Formules en LaTeX entre $…$. Markdown simple. Pas de tournure « ce n'est pas X, c'est Y ».
+Après la correction, ajoute une ligne de suivi par point ★★★ ou ★★ du cours, exactement sous cette forme :
+>>> ★★★ | noir, bleu ou manquant | le point en 12 mots au plus`,im);
+}
+RECU.rappel=(s,r)=>{
+  s.points=lignes(r.text).filter(a=>a.length>2).map(([p,e,t])=>({p,etat:/noir/i.test(e)?'noir':/bleu/i.test(e)?'bleu':'manquant',t}));
+  s.fil.push({t:Date.now(),r:'cl',k:'corrige',n:'',txt:sans(r.text)+(r.truncated?'\n\n*(réponse coupée)*':'')});s.der=s.fil.length-1;s.et=3;if(cah?.id===s.id)encre(s);
+};
+async function termine(){
+  const s=sea();if(!s||jc||s.att)return;aval=null;
+  const b={id:s.id,type:s.type,titre:s.titre,matiere:s.matiere,date:Date.now(),debut:s.cree,duree:Math.round(s.tps/6e4),verse:false,...(s.type==='rappel'?{points:s.points||[]}:{questions:s.q.map(q=>({n:q.n,e:q.e.slice(0,240),s:q.s,it:q.it,err:[...new Set(s.jour.filter(j=>j.n===q.n&&j.err).map(j=>j.err))]}))})};
+  s.fin=Date.now();saliS(s);if(b.points?.length||s.jour.length)await poseB(b);seaVue(true);
+  if(s.type!=='rappel'&&s.jour.length&&voie()!=='partage')await appelle(s,'bilan',`Écris le bilan court d'une séance d'exercice pour un étudiant de première année de BCPST, à partir du journal ci-dessous. Trois parties en gras, sans titre : **Acquis**, **À retravailler**, **Prochaine action** (une action précise et vérifiable). 100 mots au plus, factuel, sans compliment. Regroupe les erreurs de même nature et compte-les. Formules en LaTeX entre $…$.
+
+Exercice : ${s.titre} (${MAT[s.matiere]})
+${b.questions.map(q=>`Question ${q.n} : ${ETATS[q.s]||'non traitée'}, ${q.it} indice(s)${q.err.length?', erreurs : '+q.err.join(' ; '):''}`).join('\n')}
+
+Jugements rendus :
+${s.fil.filter(o=>o.k==='corrige').slice(-16).map(o=>`[${o.n}] ${o.txt}`).join('\n').slice(-9000)}`,[]);
+}
+RECU.bilan=(s,r)=>{const b=bilans.get(s.id);if(b){b.texte=r.text;poseB(b)}};
+
+/* Colonne de séance */
+const PLI='<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',DEPLI='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+const empile=()=>document.body.classList.contains('sea')&&(document.body.classList.contains('seaplie')||!matchMedia('(min-width:900px) and (orientation:landscape)').matches);
+function rendreS(e,t){                            // texte, formules et schémas SVG nettoyés
+  e.replaceChildren();t.replace(/```svg(?![\s\S]*```)[\s\S]*$/,'\n\n*Schéma en cours…*').split(/```svg\s*([\s\S]*?)```/).forEach((p,i)=>{
+    if(!p.trim())return;const d=el('div',i%2?'sch':'');if(i%2){if(window.DOMPurify)d.innerHTML=DOMPurify.sanitize(p,{USE_PROFILES:{svg:true},FORBID_TAGS:['style','a','image','use','foreignObject','animate','set'],FORBID_ATTR:['style']});else d.textContent='Schéma'}else rendre(d,p);e.append(d)});
+}
+const verdict=(n,v)=>{const d=el('div','vd'),i=el('i','',VERD[v][1]);i.style.background=VERD[v][2];d.append(i,el('span','',(n?'Question '+n+' : ':'')+VERD[v][0]));return d};
+function bulle(z,o){
+  if(o.r==='moi'){z.append(el('div','moi',o.txt));return}
+  if(o.v)for(const[n,v]of o.v)z.append(verdict(n,v));
+  if(o.k==='indice')z.append(el('div','vd',`Indice ${o.e} sur 5${o.n?', question '+o.n:''}`));if(o.k==='reponse')z.append(el('div','vd','Corrigé de la question '+o.n));
+  if(o.txt){const d=el('div','rep');rendreS(d,o.txt);z.append(d)}
+}
+let tf=0;function flux(){if(tf)return;tf=setTimeout(()=>{tf=0;if(!jc||jc.id!==cah?.id)return;const d=$('sea-f');if(!d)return;const t=jc.k==='prep'?'':sans(jc.t);if(t){d.className='rep';rendreS(d,t);const z=$('sea-c');z.scrollTop=1e9}},160)}
+const ATT={prep:'Claude prépare la séance, 1 à 3 minutes. Tu peux commencer à écrire.',corrige:'Claude lit ta copie…',rappel:'Claude lit ta feuille…',indice:'Claude cherche où tu bloques…',question:'Claude réfléchit…',bilan:'Claude écrit le bilan…'};
+function seaVue(neuf){
+  const s=sea(),on=!!s&&s.type!=='libre'&&$('bib').hidden,B=document.body,av=B.classList.contains('sea');B.classList.toggle('sea',on);$('sea').hidden=!on;
+  if(on&&s.type==='rappel'&&!s.fin)B.dataset.rap=s.et;else delete B.dataset.rap;B.style.setProperty('--hb',$('barre').offsetHeight+'px');
+  if(!on)return;if(!av&&window.marked===undefined)libs().catch(()=>{}).then(()=>seaVue());
+  const pl=B.classList.contains('seaplie'),P=$('sea-p');P.innerHTML=pl?DEPLI:PLI;P.ariaLabel=P.title=pl?'Montrer l’énoncé':'Replier';$('sea-t').textContent=s.titre;
+  const Q=$('sea-q'),z=$('sea-c'),a=$('sea-a'),q=qc(s),ici=jc?.id===s.id,rap=s.type==='rappel',y=z.scrollTop;
+  Q.hidden=s.q.length<2;Q.replaceChildren(...s.q.map((o,i)=>{const b=bt(o.n,'',()=>{s.i=i;s.der=s.fil.findLastIndex(f=>f.n===o.n);aval=null;saliS(s);seaVue(true)});b.dataset.s=o.s;b.setAttribute('aria-pressed',i===s.i);b.ariaLabel='Question '+o.n+(o.s?', '+ETATS[o.s]:'');return b}));const qa=Q.querySelector('[aria-pressed=true]');if(qa)Q.scrollLeft=qa.offsetLeft-Q.offsetLeft-(Q.clientWidth-qa.offsetWidth)/2;
+  z.replaceChildren();a.replaceChildren();
+  if(s.fin){
+    const b=bilans.get(s.id);z.append(el('p','att',s.garde?'Séance terminée. Tu as choisi de garder ces pages.':`Séance terminée. Ces pages s’effacent le ${jour(s.fin+DELAI)}, le bilan reste.`));if(b)bilanCorps(z,b);
+    if(ici||s.att)z.append(Object.assign(el('div','att',ATT[ici?jc.k:s.att.k]),{id:'sea-f'}));else if(s.err)z.append(el('p','err',s.err));
+    a.append(bt(s.garde?'Ne plus garder':'Garder les pages','b',()=>{s.garde=!s.garde;saliS(s);seaVue()}),bt('Rouvrir','b',()=>{s.fin=0;saliS(s);encre(s);seaVue()}));return;
+  }
+  if(rap){
+    if(s.et===1)z.append(el('p','','Passage 1, en noir. Écris tout ce qui te revient du cours, sans aide, jusqu’à ce que plus rien ne vienne. Compte 10 à 15 minutes.'));
+    if(s.et===2){z.append(el('p','','Passage 2, en bleu. Complète seul avec ce plan.'));if(s.plan){const d=el('div','rep');rendreS(d,s.plan);z.append(d)}}
+    if(s.et===3)z.append(el('p','','Recopie en rouge ce qui manquait, puis termine.'));
+  }else if(q){
+    if(q.e){const e=el('div','en'),d=el('div','rep');e.append(el('h3','','Question '+q.n));rendreS(d,q.e);e.append(d);z.append(e)}
+  }else if(!ici)z.append(el('p','att','Pas d’énoncé enregistré. Écris, puis touche « Corriger » : Claude juge à partir de tes pages.'));
+  const der=s.fil[s.der],anc=rap?[]:s.fil.filter((o,i)=>q&&o.n===q.n&&i<(s.der??-1)-(der?.k==='question'&&der.r==='cl'?1:0));
+  if(anc.length){const d=el('details'),u=el('summary','',`${anc.length} échange${anc.length>1?'s':''} plus ancien${anc.length>1?'s':''}`);d.append(u);d.ontoggle=()=>{if(d.open&&d.children.length<2)for(const o of anc)bulle(d,o)};z.append(d)}
+  if(der&&(!rap||s.et===3)){if(der.k==='question'&&der.r==='cl'&&s.fil[s.der-1]?.r==='moi')bulle(z,s.fil[s.der-1]);bulle(z,der)}
+  if(ici&&!(rap&&s.et===1&&jc.k!=='prep'))z.append(Object.assign(el('div','att',ATT[jc.k]),{id:'sea-f'}));
+  if(s.att?.id&&!s.att.fin&&!ici){z.append(el('p','att',ATT[s.att.k]),Object.assign(el('p','att',''),{id:'sea-w'}));attente()}
+  if(s.att&&!s.att.id&&!ici)z.append(el('p','','Demande envoyée à l’appli Claude. Quand elle a répondu, copie sa réponse avec son bouton « Copier », puis reviens ici et colle-la : le verdict et le suivi se remplissent.'));
+  if(s.err){z.append(el('p','err',s.err))}
+  z.scrollTop=neuf||ici?(neuf&&!ici&&der&&z.querySelector('.vd')?z.querySelector('.vd').offsetTop-z.offsetTop-12:ici?1e9:0):y;
+  if(ici){a.append(bt('Arrêter','b',()=>jc?.ctl.abort()));return}
+  if(s.att){
+    const an=()=>{if(s.att?.id)videRelais(s.att);delete s.att;s.err='';aval=null;saliS(s);seaVue()};
+    if(s.att.id){if(s.att.fin)a.append(bt('Attendre encore','b p',()=>{delete s.att.fin;s.att.t=Date.now();s.err='';saliS(s);seaVue();guette()}));a.append(bt('Annuler la demande','b',an));return}
+    if(aval==='coller'){const t=el('textarea');t.id='sea-x';t.placeholder='Colle ici la réponse de Claude';t.ariaLabel=t.placeholder;a.append(t,bt('Valider','b p',()=>t.value.trim()&&colle(t.value)))}else a.append(bt('Coller la réponse','b p',()=>colle()));
+    a.append(bt('Annuler','b',an));return}
+  const vide=!rap&&!s.q.length&&(s.src||s.enp?.length)&&!s.pret,relance=s.err&&(vide||rap&&!s.plan);
+  if(relance)a.append(bt('Préparer à nouveau','b p',()=>{if(rap&&!s.nref&&!s.src){info('Ajoute de nouveau le cours du jour : crée une nouvelle feuille',null,null,5000);return}prepare(s)}));
+  if(aval==='question'){const t=el('textarea');t.id='sea-x';t.placeholder='Question de cours ou de méthode';t.ariaLabel=t.placeholder;t.value=saisie;t.oninput=()=>saisie=t.value;const env=()=>{const x=t.value.trim();if(x){saisie='';aval=null;question(x)}};t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();env()}};a.append(t,bt('Envoyer','b p',env),bt('Bonne direction ?','b',()=>{saisie='';aval=null;question('Est-ce que je vais dans la bonne direction ?')}),bt('Annuler','b',()=>{aval=null;seaVue()}));return}
+  if(aval==='reponse'){a.append(el('p','','Tu peux encore demander un indice. Voir le corrigé compte la question comme non réussie.'),bt('Voir le corrigé','b p',reponse),bt('Revenir','b',()=>{aval=null;seaVue()}));return}
+  if(aval==='fin'){const n=s.q.filter(o=>o.s!=='ok'&&o.s!=='donnee').length;a.append(el('p','',(!rap&&n?`Il reste ${n} question${n>1?'s':''}. `:'')+'Les pages s’effaceront 7 jours après, le bilan reste.'),bt('Terminer','b p',termine),bt('Revenir','b',()=>{aval=null;seaVue()}));return}
+  if(rap){
+    if(s.et===1)a.append(bt(s.plan||s.nref||s.src?'Voir le plan à indices':'Passer au passage 2','b p',()=>{s.et=2;encre(s);saliS(s);seaVue(true);if(!s.plan&&(s.nref||s.src))prepare(s)}));
+    if(s.et===2)a.append(bt('Corriger ma feuille','b p',()=>corrige()));
+    if(s.et===3)a.append(bt('Terminer','b p',()=>{aval='fin';seaVue()}));return;
+  }
+  a.append(bt('Corriger','b p',()=>corrige()),bt(q?.ind?`Indice ${Math.min(q.ind+1,5)}/5`:'Indice','b',indice),bt('Question','b',()=>{aval='question';seaVue();$('sea-x').focus()}));
+  if(q?.c&&q.s!=='donnee')a.append(bt('Réponse','b',()=>{aval='reponse';seaVue()}));a.append(bt('Terminer','b',()=>{aval='fin';seaVue()}));
+}
+$('sea-p').onclick=()=>{document.body.classList.toggle('seaplie');seaVue()};
 
 /* ---------- Scanner ---------- */
 let sc=null;
@@ -1277,7 +1723,8 @@ $('sc-ok').onclick=()=>{$('sc-t').textContent='Mise à plat…';setTimeout(async
     if(!window.jspdf)await script('lib/jspdf.umd.min.js');let d=null;for(const[u,w,h]of l){const H0=Math.round(W*h/w),o=W>H0?'l':'p';if(d)d.addPage([W,H0],o);else d=new jspdf.jsPDF({unit:'px',format:[W,H0],orientation:o,hotfixes:['px_scaling'],compress:true});d.addImage(u,'JPEG',0,0,W,H0)}
     const f=new File([d.output('blob')],'Scan du '+jour(Date.now())+'.pdf',{type:'application/pdf'});f.scan=true;cible=ici;await importe([f]);
   }catch{sc=null;$('scan').hidden=true;info('Le scan n’a pas pu être assemblé',null,null,4000)}},30)};
-addEventListener('resize',()=>{if(sc?.im)dessineSc()});
+addEventListener('resize',()=>{if(sc?.im)dessineSc();if(document.body.classList.contains('sea'))seaVue()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)guette()});
 
 async function pdf(partage){
   info('Préparation du PDF…',null,null,60000);
@@ -1296,7 +1743,7 @@ const theme=()=>{fondB=null;redessine()};
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 plis(false);taille();majBarre();demarrer();
-window.__cahier={get etat(){return{vue,cah,cam,R,pile,sel,cahiers,pages,dossiers,fichiers,fonds}},aTrier,appliqueTri,nomPage,titreAuto,copie,coins,redresse,sali,arbre,dossierPour,pagesD,code,decode,forme,gribouillis};
+window.__cahier={get etat(){return{vue,cah,cam,R,pile,sel,cahiers,pages,dossiers,fichiers,fonds}},aTrier,appliqueTri,nomPage,titreAuto,copie,coins,redresse,sali,arbre,dossierPour,pagesD,code,decode,forme,gribouillis,seances,bilans,ouvreJet,nouveaux,colle,purge,sig,jette,creeJet,get jc(){return jc}};
 }
 </script>
 <script>
