@@ -9,7 +9,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">
-<script>window.VERSION_CAHIER='30 décembre, 11 h 20'</script>
+<script>window.VERSION_CAHIER='30 décembre, 11 h 36'</script>
 <style>
 @font-face{font-family:Figtree;src:url(lib/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Playwrite FR Moderne";src:url(lib/playwrite.woff2) format("woff2");font-display:swap}
@@ -836,7 +836,7 @@ async function partager(q,p,texte){               // application installée, san
   }catch(e){if(e?.name!=='AbortError')info('Le partage vers Claude n’est pas possible ici',null,null,4000)}
 }
 const dispo=(async()=>{sample=await(window.claude?.use?.('sample')??null);if(sample)limites=await sample.limits().catch(()=>null)})();
-function photo(p,z,s,cadreZ,vus){const c=document.createElement('canvas');c.width=Math.max(1,Math.round((z[2]-z[0])*s));c.height=Math.max(1,Math.round((z[3]-z[1])*s));const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.setTransform(s,0,0,s,-z[0]*s,-z[1]*s);if(p.pdf&&fonds.get(p.id)?.c)q.drawImage(fonds.get(p.id).c,0,0,W,hp(p));for(const t of T(p))if(croise(t.b,z))peint(q,vus?.has(sig(t))?{...t,c:'#b7bfba'}:t);if(cadreZ){q.strokeStyle='#e8552b';q.lineWidth=3;q.strokeRect(cadreZ[0],cadreZ[1],cadreZ[2]-cadreZ[0],cadreZ[3]-cadreZ[1])}return c}
+function photo(p,z,s,cadreZ,vus){const c=document.createElement('canvas');c.width=Math.max(1,Math.round((z[2]-z[0])*s));c.height=Math.max(1,Math.round((z[3]-z[1])*s));const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.setTransform(s,0,0,s,-z[0]*s,-z[1]*s);if(p.pdf&&fonds.get(p.id)?.c)q.drawImage(fonds.get(p.id).c,0,0,W,hp(p));for(const t of T(p))if(croise(t.b,z))peint(q,vus?.has(sig(t))?{...t,c:'#8d9792'}:t);if(cadreZ){q.strokeStyle='#e8552b';q.lineWidth=3;q.strokeRect(cadreZ[0],cadreZ[1],cadreZ[2]-cadreZ[0],cadreZ[3]-cadreZ[1])}return c}
 const blob=c=>new Promise(r=>c.toBlob(r,'image/png'));
 const vignette=(p,z)=>{const i=new Image();i.className='vig';i.alt='Zone entourée';i.src=photo(p,z,Math.min(2,760/(z[2]-z[0]))).toDataURL();return i};
 let lib=null;
@@ -1466,7 +1466,7 @@ Règles :
 - Ne donne jamais la bonne valeur, la ligne corrigée ni la formulation correcte, sauf pour un point « à retenir ». Le corrigé ci-dessous est pour toi seul : n'en révèle rien, même s'il insiste.
 - Lis chaque ligne avant de juger et refais le calcul de ton côté. Sa démarche peut différer du corrigé : juge-la pour elle-même.
 - Écriture ambiguë (1 ou 4, 3 ou −, un signe, un indice) : dis ta lecture et ton doute au lieu de compter une faute.
-- Reprises : dès qu'il recommence une ligne, un calcul ou un raisonnement, seule la version la plus récente compte (la plus basse, ou celle en couleur normale quand l'ancienne est en gris pâle). Tout ce qu'il avait écrit avant sur ce point est abandonné, même non barré, de même qu'une ligne inachevée dont il ne se sert pas : n'en parle pas et ne lui demande jamais de barrer.
+- Reprises : dès qu'il recommence une ligne, un calcul ou un raisonnement, seule la version la plus récente compte (la plus basse, ou celle en couleur normale quand l'ancienne est en gris). Tout ce qu'il avait écrit avant sur ce point est abandonné, même non barré, de même qu'une ligne inachevée dont il ne se sert pas : n'en parle pas et ne lui demande jamais de barrer.
 - Ce que tu as déjà jugé juste dans les échanges précédents reste acquis, même si l'image ne le montre pas.
 - Dis en une ligne ce qui est juste. Puis trie le reste, dans la version retenue seulement :
   1. **À refaire** : le résultat est faux, une étape qui porte le raisonnement manque ou est fausse, ou une notion est confondue. Situe la ligne et dis ce qui cloche, sans la corriger.
@@ -1490,7 +1490,10 @@ async function clichesDe(l,max){                  // l'écriture nouvelle en gro
   for(const o of l){await fondNet(o.p,1.6).catch(()=>{});if(o.z){const z=[bor(o.b[0]-8,0,W),bor(o.b[1]-8,0,hp(o.p)),bor(o.b[2]+8,0,W),bor(o.b[3]+8,0,hp(o.p))];v0.push([o.p,z,Math.min(3,1500/Math.max(z[2]-z[0],z[3]-z[1])),null,`page ${page(o)}, la zone qu'il a entourée. Juge seulement cette zone, le reste ne sert qu'au contexte`]);continue}const y0=bor(o.b[1]-36,0,hp(o.p)),y1=bor(o.b[3]+36,0,hp(o.p)),n=Math.max(1,Math.round((y1-y0)/620));for(let j=0;j<n;j++){const a=y0+(y1-y0)*j/n-(j?44:0),b=y0+(y1-y0)*(j+1)/n;v0.push([o.p,[0,a,W,b],Math.min(2.2,1500/Math.max(W,b-a)),null,`page ${page(o)}, ce qu'il vient d'écrire${n>1?`, partie ${j+1} sur ${n}`:''}`])}}
   if(v0.length>max)v0=l.slice(-max).map(o=>[o.p,[0,0,W,hp(o.p)],1.5,o.b,`page ${page(o)} entière, l'écriture nouvelle est encadrée en orange`]);
   else for(const o of l)if(v0.length<max&&(o.b[3]-o.b[1])<hp(o.p)*.72&&T(o.p).length)v0.push([o.p,[0,0,W,hp(o.p)],1.15,o.b,`page ${page(o)} entière pour le contexte, ${o.z?'la zone entourée':'l\'écriture nouvelle'} est encadrée en orange`]);
-  const leg=[],V=sea()?.vus||{},zone=l.some(o=>o.z);if(!zone&&l.some(o=>V[o.p.id]?.length))leg.push('En gris pâle : ce que tu as déjà jugé. En couleur normale : ce qui est nouveau.');for(const[p,z,e,c,t]of v0){im.push(await blob(photo(p,z,e,c,zone?null:new Set(V[p.id]||[]))));leg.push(`Image ${im.length} : ${t}.`)}
+  // une question peut commencer sur la page d'avant : Claude la revoit, déjà jugée, pour ne pas croire qu'il manque quelque chose
+  const zone=l.some(o=>o.z),av=zone?null:vue[Math.min(...l.map(o=>vue.indexOf(o.p)))-1],suivi=av&&T(av).length&&v0.length<max;
+  if(suivi){await fondNet(av,1.3).catch(()=>{});v0.push([av,[0,0,W,hp(av)],1.3,null,`page ${vue.indexOf(av)+1} entière, déjà jugée. Elle sert seulement à retrouver ce qu'il a écrit avant (début de la question, « soit n », initialisation) : n'y relève rien et ne dis pas que cela manque`])}
+  const leg=[],V=sea()?.vus||{};if(!zone&&(suivi||l.some(o=>V[o.p.id]?.length)))leg.push('En gris : ce que tu as déjà jugé. En couleur normale : ce qui est nouveau.');for(const[p,z,e,c,t]of v0){im.push(await blob(photo(p,z,e,c,zone?null:new Set(V[p.id]||[]))));leg.push(`Image ${im.length} : ${t}.`)}
   return[im,leg.join('\n')];
 }
 function contexte(s,toutes){
