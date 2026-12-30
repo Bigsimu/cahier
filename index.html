@@ -9,7 +9,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">
-<script>window.VERSION_CAHIER='29 décembre, 12 h 47'</script>
+<script>window.VERSION_CAHIER='30 décembre, 10 h 49'</script>
 <style>
 @font-face{font-family:Figtree;src:url(lib/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Playwrite FR Moderne";src:url(lib/playwrite.woff2) format("woff2");font-display:swap}
@@ -557,6 +557,13 @@ function gribouillis(a,p){                         // zigzag serré qui recouvre
   if(Math.max(tours(0),tours(1))<4)return null;
   const E=enveloppe(a),r=T(p).filter(s=>croise(s.b,b)&&part(E,s)>=.6);return r.length?r:null;
 }
+function ferme1(P,b){                             // vraie boucle : une surface, et un tour complet ou presque refermé
+  const l=b[2]-b[0],t=b[3]-b[1];if(Math.min(l,t)*cam.k<14)return false;
+  let s=0,c=0,d=0;const n=P.length,mx=(b[0]+b[2])/2,my=(b[1]+b[3])/2;
+  for(let i=0;i<n;i++){const[u,w]=P[i],[y,z]=P[(i+1)%n];s+=u*z-y*w;if(i<n-1){let a=Math.atan2((z-my)/t,(y-mx)/l)-Math.atan2((w-my)/t,(u-mx)/l);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;c+=a;d+=Math.hypot((y-u)/l,(z-w)/t)}}
+  const trou=Math.hypot((P[0][0]-P[n-1][0])/l,(P[0][1]-P[n-1][1])/t);
+  return Math.abs(s)/2>l*t*.3&&(Math.abs(c)>5.2||trou<.12*d);
+}
 function simplifie(P,e){if(P.length<3)return P;let m=0,k=0;const[a,b]=[P[0],P[P.length-1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let i=1;i<P.length-1;i++){const d=l<1e-6?Math.hypot(P[i][0]-a[0],P[i][1]-a[1]):Math.abs((b[0]-a[0])*(a[1]-P[i][1])-(a[0]-P[i][0])*(b[1]-a[1]))/l;if(d>m){m=d;k=i}}return m<e?[a,b]:[...simplifie(P.slice(0,k+1),e).slice(0,-1),...simplifie(P.slice(k),e)]}
 const segs=(S,p=.5)=>{const a=[S[0][0],S[0][1],p];for(let i=1;i<S.length;i++){const[u,w]=[S[i-1],S[i]],n=Math.max(1,Math.round(Math.hypot(w[0]-u[0],w[1]-u[1])/7));for(let j=1;j<=n;j++)a.push(u[0]+(w[0]-u[0])*j/n,u[1]+(w[1]-u[1])*j/n,p)}return a};
 function droite(A0,B0){let[X,Y]=B0;const g=Math.atan2(Y-A0[1],X-A0[0]),q=Math.round(g/(Math.PI/2))*Math.PI/2;if(Math.abs(g-q)<.06){if(Math.abs(Math.cos(q))>.5)Y=A0[1];else X=A0[0]}return segs([A0,[X,Y]])}
@@ -583,12 +590,12 @@ function touche(p,X0,Y0,X1,Y1,r){                   // traits croisés par la go
 }
 
 /* ---------- Stylet ---------- */
-let g=null,avant=null,tapote=null,vuStylet=0,precedent='stylo',diag={n:0,t:0,hz:0,pmin:1,pmax:0,b:0,type:''};
+let g=null,avant=null,tapote=null,finTrait=0,vuStylet=0,precedent='stylo',diag={n:0,t:0,hz:0,pmin:1,pmax:0,b:0,type:''};
 const monde=e=>{const r=vif.getBoundingClientRect();return[(e.clientX-r.left)/cam.k+cam.x,(e.clientY-r.top)/cam.k+cam.y,e.clientX-r.left,e.clientY-r.top]};
 const pression=e=>e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;
 const temporaire=e=>e.button===5||e.buttons&32?'gomme':e.pointerType==='pen'&&(e.button===2||e.buttons&2)?R.btn:null;
 function choisir(o){if(o===R.outil)return;if(R.outil==='stylo'||R.outil==='fluo')precedent=R.outil;R.outil=o;garde();fermeSel();majBarre()}
-const invite=()=>info('Entoure ce que tu veux montrer à Claude','Toute la page',()=>{const i=pageVue(),p=vue[i],h=haut(i);zoneClaude(p,[Math.max(0,cam.x),Math.max(0,cam.y-h),Math.min(W,cam.x+L/cam.k),Math.min(hp(p),cam.y+A/cam.k-h)])},4500);
+const invite=()=>info('Entoure d’une boucle fermée ce que tu veux montrer à Claude',null,null,3000);
 function bascule(){
   if(R.dt==='couleur'){if(R.outil==='fluo')R.fc=(R.fc+1)%FLUO.length;else{R.outil='stylo';R.c=(R.c+1)%COUL.length}garde();majBarre();info(R.outil==='fluo'?FLUO[R.fc][1]:COUL[R.c][1],null,null,900);return}
   if(R.dt==='non')return;const o=R.outil===R.dt?(R.dt==='fluo'?'stylo':precedent):R.dt;choisir(o);if(o==='claude')invite();else info({stylo:'Stylo',fluo:'Surligneur',gomme:'Gomme',claude:'Entoure pour Claude',lasso:'Sélection'}[o],null,null,900);
@@ -599,11 +606,11 @@ function pose(e){
   const s=pinSous(X,Y);if(s){panneauPin(...s);return}
   if(p.vide)return;
   const o=temporaire(e)||R.outil,py=my-haut(i);
-  const d=tapote&&e.timeStamp-tapote.t<300&&Math.hypot(X-tapote.X,Y-tapote.Y)<8?tapote:null;tapote=null;
-  if(d&&R.dt!=='non'){clearTimeout(d.retard);if(d.pile&&pile[pile.length-1]===d.pile){annule();refait.pop();majPile()}g={id:e.pointerId,mort:true};bascule();return}
+  // Second contact d'un double tap possible : isolé de l'écriture, ni rebond de la pointe ni trait. On tranche dans leve().
+  const n=tapote?e.timeStamp-tapote.t:0,d=tapote&&R.dt!=='non'&&tapote.seul&&n>=40&&n<300&&Math.hypot(X-tapote.X,Y-tapote.Y)<8?tapote:null;tapote=null;if(d)clearTimeout(d.retard);
   if(sel&&o==='lasso'&&sel.p===p&&mx>sel.b[0]&&mx<sel.b[2]&&py>sel.b[1]&&py<sel.b[3]){g={id:e.pointerId,o:'depl',i,p,x0:mx,y0:py,dx:0,dy:0,X,Y,t:e.timeStamp};$('sel').hidden=true;return}
   fermeSel();if(document.body.classList.contains('ouvre')){plis(false);avisPli()}
-  g={id:e.pointerId,o,i,p,a:[mx,py,pression(e)],X,Y,t:e.timeStamp,loin:0,ancre:[X,Y],moins:[]};
+  g={id:e.pointerId,o,i,p,a:[mx,py,pression(e)],X,Y,t:e.timeStamp,loin:0,ancre:[X,Y],moins:[],d};
   if(o==='stylo'||o==='fluo'){nett();g.c=o==='fluo'?FLUO[R.fc][0]:COUL[R.c][0];g.w=o==='fluo'?EPF[R.fe]:EP[R.e];live(e);tient()}
 }
 function tient(){clearTimeout(g.min);if(R.forme&&(g.o==='stylo'||g.o==='fluo'))g.min=setTimeout(()=>{if(!g||g.net||lonP(g.a)*cam.k<45)return;const f=forme(g.a);if(f){g.net=f;live()}},480)}
@@ -640,9 +647,10 @@ function leve(e){
   if(!g||e.pointerId!==g.id)return;const h=g;clearTimeout(h.min);if(h.mort){g=null;return}
   if(h.o==='depl'){g=null;nett();if(!h.ot){placeSel();return}
     h.p.T.push(...sel.T);const n=sel.T.map(t=>decale(t,h.dx,h.dy)),old=sel.T;fait(h.p,old,n);sel={p:h.p,i:h.i,T:n,b:union(n.map(t=>t.b))};encadre();return}
-  const tap=h.loin<4.5&&e.timeStamp-h.t<230;
+  const tap=h.loin<4.5&&e.timeStamp-h.t<230,seul=h.t-finTrait>350;finTrait=e.timeStamp;
+  if(h.d){if(tap&&e.type==='pointerup'){g=null;nett();if(h.d.pile&&pile[pile.length-1]===h.d.pile){annule();refait.pop();majPile()}bascule();return}h.d.suite?.()}
   if(h.o==='gomme'){
-    if(tap){const p=h.p,X=h.a[0],Y=h.a[1];tapote={t:e.timeStamp,X:h.X,Y:h.Y,retard:setTimeout(()=>{const r=touche(p,X,Y,X,Y,9/cam.k);if(r.length)fait(p,r,[])},R.dt==='non'?0:310)}}
+    if(tap){const p=h.p,X=h.a[0],Y=h.a[1];const suite=()=>{const r=touche(p,X,Y,X,Y,9/cam.k);if(r.length)fait(p,r,[])};tapote={t:e.timeStamp,X:h.X,Y:h.Y,seul,suite,retard:setTimeout(suite,R.dt==='non'?0:310)}}
     else if(h.moins.length){h.p.T.push(...h.moins);fait(h.p,h.moins,[])}
     g=null;nett();return}
   if(h.o==='stylo'||h.o==='fluo'){
@@ -652,18 +660,20 @@ function leve(e){
     if(gr){fait(h.p,gr,[]);info(gr.length>1?gr.length+' traits effacés':'1 trait effacé','Garder le trait',()=>{annule();refait.pop();fait(h.p,[],[s])},3200)}
     else fait(h.p,[],[s]);
     dessine();g=null;requestAnimationFrame(()=>{if(!g)nett()});
-    if(tap)tapote={t:e.timeStamp,X:h.X,Y:h.Y,pile:pile[pile.length-1]};
+    if(tap)tapote={t:e.timeStamp,X:h.X,Y:h.Y,seul,pile:pile[pile.length-1]};
     return}
   g=null;nett();
-  if(tap){tapote={t:e.timeStamp,X:h.X,Y:h.Y};return}
+  if(tap){tapote={t:e.timeStamp,X:h.X,Y:h.Y,seul};return}
   const P=[];for(let i=0;i<h.a.length;i+=3)P.push([h.a[i],h.a[i+1]]);
   if(h.o==='lasso'){const l=T(h.p).filter(t=>part(P,t)>.55);if(l.length){sel={p:h.p,i:h.i,T:l,b:union(l.map(t=>t.b))};encadre()}return}
   const b=boite(h.a);if((b[2]-b[0])*cam.k<18&&(b[3]-b[1])*cam.k<18)return;
+  if(!ferme1(P,b)){info('Rien d’entouré, rien n’est envoyé. Referme la boucle autour de la zone.',null,null,3200);return}
+  if(!h.p.pdf&&!T(h.p).some(t=>part(P,t)>.3)){info('Rien d’écrit dans la boucle, rien n’est envoyé.',null,null,2600);return}
   zoneClaude(h.p,b);
 }
 const decale=(t,dx,dy)=>trait(t.t,t.c,t.w,t.a.map((q,i)=>i%3===0?q+dx:i%3===1?q+dy:q),t.s);
 function zoneClaude(p,b){
-  const s=sea();if(s&&s.type!=='libre'&&!s.fin){if(R.outil==='claude')choisir(precedent);if(s.type==='rappel')info('La correction de la feuille se fait en une fois, à la fin');else corrige([{p,b}]);return}
+  const s=sea();if(s&&s.type!=='libre'&&!s.fin){if(R.outil==='claude')choisir(precedent);if(s.type==='rappel')info('La correction de la feuille se fait en une fois, à la fin');else corrige([{p,b,z:1}]);return}
   const z=[bor(b[0]-6,0,W),bor(b[1]-6,0,hp(p)),bor(b[2]+6,0,W),bor(b[3]+6,0,hp(p))].map(n=>Math.round(n)),q={id:uid(),z,mode:'expliquer',fil:[]};
   if(R.outil==='claude')choisir(precedent);
   if(R.cours||!reseau()){p.pins.push(q);sali(p);majBarre();redessine();info(R.cours?'Repère posé, à reprendre plus tard':'Sans réseau : repère posé, à reprendre plus tard','Annuler',()=>oter(q,p),2600)}
@@ -1473,9 +1483,9 @@ const sig=t=>{const a=t.a,n=a.length;let h=n;for(const k of[0,1,n-3,n-2,(n/6|0)*
 function nouveaux(s){const l=[];for(const p of vue){const vu=new Set(s.vus[p.id]||[]),n=T(p).filter(t=>!vu.has(sig(t)));if(n.length)l.push({p,b:union(n.map(t=>t.b))})}return l}
 async function clichesDe(l,max){                  // l'écriture nouvelle en gros plan, puis les pages entières s'il reste de la place
   const im=[],page=o=>vue.indexOf(o.p)+1;let v0=[];
-  for(const o of l){await fondNet(o.p,1.6).catch(()=>{});const y0=bor(o.b[1]-36,0,hp(o.p)),y1=bor(o.b[3]+36,0,hp(o.p)),n=Math.max(1,Math.round((y1-y0)/620));for(let j=0;j<n;j++){const a=y0+(y1-y0)*j/n-(j?44:0),b=y0+(y1-y0)*(j+1)/n;v0.push([o.p,[0,a,W,b],Math.min(2.2,1500/Math.max(W,b-a)),null,`page ${page(o)}, ce qu'il vient d'écrire${n>1?`, partie ${j+1} sur ${n}`:''}`])}}
+  for(const o of l){await fondNet(o.p,1.6).catch(()=>{});if(o.z){const z=[bor(o.b[0]-8,0,W),bor(o.b[1]-8,0,hp(o.p)),bor(o.b[2]+8,0,W),bor(o.b[3]+8,0,hp(o.p))];v0.push([o.p,z,Math.min(3,1500/Math.max(z[2]-z[0],z[3]-z[1])),null,`page ${page(o)}, la zone qu'il a entourée. Juge seulement cette zone, le reste ne sert qu'au contexte`]);continue}const y0=bor(o.b[1]-36,0,hp(o.p)),y1=bor(o.b[3]+36,0,hp(o.p)),n=Math.max(1,Math.round((y1-y0)/620));for(let j=0;j<n;j++){const a=y0+(y1-y0)*j/n-(j?44:0),b=y0+(y1-y0)*(j+1)/n;v0.push([o.p,[0,a,W,b],Math.min(2.2,1500/Math.max(W,b-a)),null,`page ${page(o)}, ce qu'il vient d'écrire${n>1?`, partie ${j+1} sur ${n}`:''}`])}}
   if(v0.length>max)v0=l.slice(-max).map(o=>[o.p,[0,0,W,hp(o.p)],1.5,o.b,`page ${page(o)} entière, l'écriture nouvelle est encadrée en orange`]);
-  else for(const o of l)if(v0.length<max&&(o.b[3]-o.b[1])<hp(o.p)*.72&&T(o.p).length)v0.push([o.p,[0,0,W,hp(o.p)],1.15,o.b,`page ${page(o)} entière pour le contexte, l'écriture nouvelle est encadrée en orange`]);
+  else for(const o of l)if(v0.length<max&&(o.b[3]-o.b[1])<hp(o.p)*.72&&T(o.p).length)v0.push([o.p,[0,0,W,hp(o.p)],1.15,o.b,`page ${page(o)} entière pour le contexte, ${o.z?'la zone entourée':'l\'écriture nouvelle'} est encadrée en orange`]);
   const leg=[];for(const[p,z,e,c,t]of v0){im.push(await blob(photo(p,z,e,c)));leg.push(`Image ${im.length} : ${t}.`)}
   return[im,leg.join('\n')];
 }
