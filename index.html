@@ -9,7 +9,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">
-<script>window.VERSION_CAHIER='30 décembre, 10 h 49'</script>
+<script>window.VERSION_CAHIER='30 décembre, 11 h 20'</script>
 <style>
 @font-face{font-family:Figtree;src:url(lib/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Playwrite FR Moderne";src:url(lib/playwrite.woff2) format("woff2");font-display:swap}
@@ -108,7 +108,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #sea .st button{width:44px;display:grid;place-items:center}
 #sea .sq{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 16px 8px;flex:none}
 #sea .sq button{flex:none;min-width:44px;padding:0 10px;font-weight:700;background:var(--champ);border:2px solid transparent}
-#sea .sq [data-s=ok]{background:light-dark(#cfeeda,#14522f)}#sea .sq [data-s=cours]{background:light-dark(#ffe6bd,#5a3d0a)}#sea .sq [data-s=donnee]{background:light-dark(#f8d3cd,#5c221b)}
+#sea .sq [data-s=ok]{background:light-dark(#cfeeda,#14522f)}#sea .sq [data-s=cours]{background:light-dark(#ffe6bd,#5a3d0a)}#sea .sq [data-s=passee]{background:light-dark(#e3ecc4,#3c4a1c)}#sea .sq [data-s=donnee]{background:light-dark(#f8d3cd,#5c221b)}
 #sea .sq [aria-pressed=true]{border-color:var(--cl)}
 #sea .sc{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 14px;overflow-wrap:break-word;min-height:0}
 #sea .en{border-bottom:1px solid var(--trait);padding-bottom:4px;margin-bottom:12px}#sea .en h3,#sea .vd{font-size:16px;margin:0 0 4px}
@@ -836,7 +836,7 @@ async function partager(q,p,texte){               // application installée, san
   }catch(e){if(e?.name!=='AbortError')info('Le partage vers Claude n’est pas possible ici',null,null,4000)}
 }
 const dispo=(async()=>{sample=await(window.claude?.use?.('sample')??null);if(sample)limites=await sample.limits().catch(()=>null)})();
-function photo(p,z,s,cadreZ){const c=document.createElement('canvas');c.width=Math.max(1,Math.round((z[2]-z[0])*s));c.height=Math.max(1,Math.round((z[3]-z[1])*s));const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.setTransform(s,0,0,s,-z[0]*s,-z[1]*s);if(p.pdf&&fonds.get(p.id)?.c)q.drawImage(fonds.get(p.id).c,0,0,W,hp(p));for(const t of T(p))if(croise(t.b,z))peint(q,t);if(cadreZ){q.strokeStyle='#e8552b';q.lineWidth=3;q.strokeRect(cadreZ[0],cadreZ[1],cadreZ[2]-cadreZ[0],cadreZ[3]-cadreZ[1])}return c}
+function photo(p,z,s,cadreZ,vus){const c=document.createElement('canvas');c.width=Math.max(1,Math.round((z[2]-z[0])*s));c.height=Math.max(1,Math.round((z[3]-z[1])*s));const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.setTransform(s,0,0,s,-z[0]*s,-z[1]*s);if(p.pdf&&fonds.get(p.id)?.c)q.drawImage(fonds.get(p.id).c,0,0,W,hp(p));for(const t of T(p))if(croise(t.b,z))peint(q,vus?.has(sig(t))?{...t,c:'#b7bfba'}:t);if(cadreZ){q.strokeStyle='#e8552b';q.lineWidth=3;q.strokeRect(cadreZ[0],cadreZ[1],cadreZ[2]-cadreZ[0],cadreZ[3]-cadreZ[1])}return c}
 const blob=c=>new Promise(r=>c.toBlob(r,'image/png'));
 const vignette=(p,z)=>{const i=new Image();i.className='vig';i.alt='Zone entourée';i.src=photo(p,z,Math.min(2,760/(z[2]-z[0]))).toDataURL();return i};
 let lib=null;
@@ -1288,7 +1288,7 @@ setInterval(()=>{if(!document.hidden)copie()},60000);
 // Une séance porte le même identifiant que la note où l'on écrit. Dépôt privé : jetable/seances/<id>.json, jetable/bilans/<id>.json, jetable/profil.json.
 const DELAI=7*864e5;
 const TYPES={exo:'Exo',boost:'Boost',rappel:'Feuille de rappel',libre:'Brouillon'},MAT={maths:'Maths',pc:'Physique-chimie',svt:'SVT',autre:'Autre'};
-const ETATS={ok:'réussie',cours:'en cours',donnee:'réponse donnée'};
+const ETATS={ok:'réussie',cours:'en cours',passee:'passée, points à retravailler',donnee:'réponse donnée'};
 const VERD={juste:['Correcte','✓','#0b7a3b'],incomplet:['Correcte, mais incomplète','~','#a86a00'],faux:['Incorrecte','✕','#c9201f'],illisible:['À relire ensemble','?','#5b6b63']};
 const ECHELONS=['une relance sans contenu, par exemple une donnée pas encore utilisée ou une question à se poser','le domaine concerné, sans nommer l’outil','l’outil (loi, propriété, méthode), sans dire comment l’appliquer','le premier pas (système, équation, structure de la réponse), sans le faire','le pas suivant, un seul, en lui laissant le dernier calcul ou la dernière phrase'];
 const seances=new Map(),bilans=new Map(),RECU={};let profil={},jv=false,jc=null,saisie='',aval=null,refs=new Map();
@@ -1463,20 +1463,24 @@ async function planches(l){                       // au plus 8 images : les page
 const REGLES_EXO=`Tu fais travailler un étudiant de première année de prépa BCPST. Il cherche et écrit à la main ; tu juges et tu relances, sans jamais résoudre à sa place.
 Règles :
 - Réponds en français, directement, sans préambule ni compliment, en 90 mots au plus.
-- Ne donne jamais la bonne valeur, la ligne corrigée ni la formulation correcte. Le corrigé ci-dessous est pour toi seul : n'en révèle rien, même s'il insiste.
+- Ne donne jamais la bonne valeur, la ligne corrigée ni la formulation correcte, sauf pour un point « à retenir ». Le corrigé ci-dessous est pour toi seul : n'en révèle rien, même s'il insiste.
 - Lis chaque ligne avant de juger et refais le calcul de ton côté. Sa démarche peut différer du corrigé : juge-la pour elle-même.
 - Écriture ambiguë (1 ou 4, 3 ou −, un signe, un indice) : dis ta lecture et ton doute au lieu de compter une faute.
-- Ce qui est barré ou raturé est ignoré.
-- Toute ligne fausse non barrée est signalée, même si le résultat est juste : cite-la ou situe-la et dis en une phrase ce qui cloche, sans la corriger.
-- Dis ce qui est juste et ce qui est faux ou manquant.
-- Résultat juste par un raisonnement faux : faux. Résultat juste sans unité ou sans une justification qu'un correcteur de concours exigerait : incomplet.
+- Reprises : dès qu'il recommence une ligne, un calcul ou un raisonnement, seule la version la plus récente compte (la plus basse, ou celle en couleur normale quand l'ancienne est en gris pâle). Tout ce qu'il avait écrit avant sur ce point est abandonné, même non barré, de même qu'une ligne inachevée dont il ne se sert pas : n'en parle pas et ne lui demande jamais de barrer.
+- Ce que tu as déjà jugé juste dans les échanges précédents reste acquis, même si l'image ne le montre pas.
+- Dis en une ligne ce qui est juste. Puis trie le reste, dans la version retenue seulement :
+  1. **À refaire** : le résultat est faux, une étape qui porte le raisonnement manque ou est fausse, ou une notion est confondue. Situe la ligne et dis ce qui cloche, sans la corriger.
+  2. **À retenir** : un défaut réel qui se répare en un mot ou une ligne (« soit n fixé », une justification déjà établie plus haut, une unité, l'ordre d'une rédaction). Deux points au plus, une phrase chacun, en donnant directement la bonne formulation. Il n'a rien à réécrire : la question est finie.
+  3. Le reste (style, notations, mise en page, fait trivial, remarque sans effet sur la note) : n'en dis rien.
+- Avant de classer un point « à refaire », demande-toi si le réécrire lui apprendrait quelque chose. Sinon, « à retenir ».
+- Un défaut de rédaction ou de justification déjà signalé sur cette question et pas repris ne bloque plus : « à retenir », une seule fois. Un résultat faux reste à refaire.
+- Résultat juste par un raisonnement faux : à refaire.
 - Un fait trivial ou un calcul élémentaire n'a pas à être justifié.
-- Entraînement : juge le fond. Remarques de rédaction seulement pour une démonstration.
 - N'emploie pas la tournure « ce n'est pas X, c'est Y ».
 - Formules en LaTeX entre $…$ ou $$…$$. Markdown simple, sans titre.`;
 const SUIVI_Q=`Commence par une ligne de suivi par question traitée dans ces images, et seulement celles-là, exactement sous cette forme :
 >>> numéro | juste, incomplet, faux ou illisible | fini ou encours | avance ou bloque | nature de l'erreur en 3 à 8 mots, ou -
-« fini » : toute la question est traitée et juste. « avance » : il a franchi une étape depuis la dernière fois.
+« fini » : rien n'est à refaire, même s'il reste un point à retenir ; le verdict est alors juste. « incomplet » : il manque une étape qui porte le raisonnement. La nature de l'erreur compte aussi les points à retenir. « avance » : il a franchi une étape depuis la dernière fois.
 Puis une ligne vide, puis `;
 const qc=s=>s.q[s.i]||null;
 const sig=t=>{const a=t.a,n=a.length;let h=n;for(const k of[0,1,n-3,n-2,(n/6|0)*3])h=Math.imul(h^Math.round(a[k]*U),16777619)>>>0;return h.toString(36)};
@@ -1486,7 +1490,7 @@ async function clichesDe(l,max){                  // l'écriture nouvelle en gro
   for(const o of l){await fondNet(o.p,1.6).catch(()=>{});if(o.z){const z=[bor(o.b[0]-8,0,W),bor(o.b[1]-8,0,hp(o.p)),bor(o.b[2]+8,0,W),bor(o.b[3]+8,0,hp(o.p))];v0.push([o.p,z,Math.min(3,1500/Math.max(z[2]-z[0],z[3]-z[1])),null,`page ${page(o)}, la zone qu'il a entourée. Juge seulement cette zone, le reste ne sert qu'au contexte`]);continue}const y0=bor(o.b[1]-36,0,hp(o.p)),y1=bor(o.b[3]+36,0,hp(o.p)),n=Math.max(1,Math.round((y1-y0)/620));for(let j=0;j<n;j++){const a=y0+(y1-y0)*j/n-(j?44:0),b=y0+(y1-y0)*(j+1)/n;v0.push([o.p,[0,a,W,b],Math.min(2.2,1500/Math.max(W,b-a)),null,`page ${page(o)}, ce qu'il vient d'écrire${n>1?`, partie ${j+1} sur ${n}`:''}`])}}
   if(v0.length>max)v0=l.slice(-max).map(o=>[o.p,[0,0,W,hp(o.p)],1.5,o.b,`page ${page(o)} entière, l'écriture nouvelle est encadrée en orange`]);
   else for(const o of l)if(v0.length<max&&(o.b[3]-o.b[1])<hp(o.p)*.72&&T(o.p).length)v0.push([o.p,[0,0,W,hp(o.p)],1.15,o.b,`page ${page(o)} entière pour le contexte, ${o.z?'la zone entourée':'l\'écriture nouvelle'} est encadrée en orange`]);
-  const leg=[];for(const[p,z,e,c,t]of v0){im.push(await blob(photo(p,z,e,c)));leg.push(`Image ${im.length} : ${t}.`)}
+  const leg=[],V=sea()?.vus||{},zone=l.some(o=>o.z);if(!zone&&l.some(o=>V[o.p.id]?.length))leg.push('En gris pâle : ce que tu as déjà jugé. En couleur normale : ce qui est nouveau.');for(const[p,z,e,c,t]of v0){im.push(await blob(photo(p,z,e,c,zone?null:new Set(V[p.id]||[]))));leg.push(`Image ${im.length} : ${t}.`)}
   return[im,leg.join('\n')];
 }
 function contexte(s,toutes){
@@ -1558,7 +1562,7 @@ RECU.corrige=(s,r,{vus,n0,z})=>{
   const v0=lignes(r.text).map(([n,v,f,a,e])=>({n:(n||n0||'').replace(/^question\s*/i,''),v:VERD[v?.toLowerCase()]?v.toLowerCase():'illisible',fini:/^fini/i.test(f||''),av:/^avance/i.test(a||''),err:e&&!/^[-–—]?$/.test(e)?e:''}));
   for(const o of v0){
     let q=s.q.find(x=>x.n.toLowerCase()===o.n.toLowerCase());if(!q){if(s.q.some(x=>x.e)){q=qc(s);o.n=q.n}else{q={n:o.n||String(s.q.length+1)};s.q.push(q);formeS(s)}}
-    if(q.s!=='ok'&&q.s!=='donnee')q.s=o.fini&&o.v==='juste'?'ok':'cours';if(o.av||q.s==='ok')q.ind=0;s.jour.push({t:Date.now(),n:q.n,v:o.v,...(o.err?{err:o.err}:{})});
+    if(o.fini&&o.v==='incomplet')o.v='juste';if(q.s!=='ok'&&q.s!=='donnee')q.s=o.fini&&o.v==='juste'?'ok':'cours';if(o.av||q.s==='ok')q.ind=0;s.jour.push({t:Date.now(),n:q.n,v:o.v,...(o.err?{err:o.err}:{})});
   }
   s.vus=vus;s.fil.push({t:Date.now(),r:'cl',k:'corrige',n:v0[0]?.n||n0||'',v:v0.map(o=>[o.n,o.v]),txt:sans(r.text)+(r.truncated?'\n\n*(réponse coupée)*':'')});s.der=s.fil.length-1;
   if(cah===cahiers.get(s.id))z.forEach(([id,b],i)=>{const o=v0[Math.min(i,v0.length-1)],p=vue.find(q=>q.id===id);if(!o||!p)return;for(const P of vue)if(P.pins.some(q=>q.v&&q.n===o.n)){P.pins=P.pins.filter(q=>!(q.v&&q.n===o.n));if(P!==p)sali(P)}p.pins.push({id:uid(),v:o.v,n:o.n,z:[0,Math.max(14,b[1]),W-20,b[3]],fil:[]});sali(p)});
@@ -1578,6 +1582,7 @@ async function question(x){
   if(!ok){saisie=x;aval='question';seaVue()}
 }
 RECU.question=(s,r,{n,x})=>{s.fil.push({t:Date.now(),r:'moi',k:'question',n,txt:x},{t:Date.now(),r:'cl',k:'question',n,txt:r.text});s.der=s.fil.length-1};
+function passe(){const s=sea(),q=s&&qc(s);if(!q)return;q.s='passee';q.ind=0;const k=s.q.findIndex((o,i)=>i>s.i&&!['ok','donnee','passee'].includes(o.s));if(k>=0)s.i=k;aval=null;saliS(s);seaVue(true)}   // les remarques restent dans le suivi
 function reponse(){const s=sea(),q=s&&qc(s);if(!q)return;q.s='donnee';s.jour.push({t:Date.now(),n:q.n,v:'reponse'});s.fil.push({t:Date.now(),r:'cl',k:'reponse',n:q.n,txt:q.c||'*Pas de corrigé enregistré pour cette question.*'});s.der=s.fil.length-1;aval=null;saliS(s);seaVue(true)}
 async function corrigeR(s){                       // feuille de rappel : une seule correction, dans l'ordre de la feuille
   const l=vue.filter(p=>T(p).length),max=6;if(!l.length){info('La feuille est vide');return}
@@ -1633,9 +1638,11 @@ function bulle(z,o){
   if(o.k==='indice')z.append(el('div','vd',`Indice ${o.e} sur 5${o.n?', question '+o.n:''}`));if(o.k==='reponse')z.append(el('div','vd','Corrigé de la question '+o.n));
   if(o.txt){const d=el('div','rep');rendreS(d,o.txt);z.append(d)}
 }
-let tf=0;function flux(){if(tf)return;tf=setTimeout(()=>{tf=0;if(!jc||jc.id!==cah?.id)return;const d=$('sea-f');if(!d)return;const t=jc.k==='prep'?'':sans(jc.t);if(t){d.className='rep';rendreS(d,t);const z=$('sea-c');z.scrollTop=1e9}},160)}
+let seaDe=null,tf=0;function flux(){if(tf)return;tf=setTimeout(()=>{tf=0;if(!jc||jc.id!==cah?.id)return;const d=$('sea-f');if(!d)return;const t=jc.k==='prep'?'':sans(jc.t);if(t){d.className='rep';rendreS(d,t);const z=$('sea-c');z.scrollTop=1e9}},160)}
 const ATT={prep:'Claude prépare la séance, 1 à 3 minutes. Tu peux commencer à écrire.',corrige:'Claude lit ta copie…',rappel:'Claude lit ta feuille…',indice:'Claude cherche où tu bloques…',question:'Claude réfléchit…',bilan:'Claude écrit le bilan…'};
 function seaVue(neuf){
+  if(!neuf&&!$('sea').hidden&&$('bib').hidden&&aval&&document.activeElement?.id==='sea-x'&&seaDe===cah?.id)return;   // il est en train d'écrire
+  seaDe=cah?.id;
   const s=sea(),on=!!s&&s.type!=='libre'&&$('bib').hidden,B=document.body,av=B.classList.contains('sea');B.classList.toggle('sea',on);$('sea').hidden=!on;
   if(on&&s.type==='rappel'&&!s.fin)B.dataset.rap=s.et;else delete B.dataset.rap;B.style.setProperty('--hb',$('barre').offsetHeight+'px');
   if(!on)return;if(!av&&window.marked===undefined)libs().catch(()=>{}).then(()=>seaVue());
@@ -1673,13 +1680,14 @@ function seaVue(neuf){
   if(relance)a.append(bt('Préparer à nouveau','b p',()=>{if(rap&&!s.nref&&!s.src){info('Ajoute de nouveau le cours du jour : crée une nouvelle feuille',null,null,5000);return}prepare(s)}));
   if(aval==='question'){const t=el('textarea');t.id='sea-x';t.placeholder='Question de cours ou de méthode';t.ariaLabel=t.placeholder;t.value=saisie;t.oninput=()=>saisie=t.value;const env=()=>{const x=t.value.trim();if(x){saisie='';aval=null;question(x)}};t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();env()}};a.append(t,bt('Envoyer','b p',env),bt('Bonne direction ?','b',()=>{saisie='';aval=null;question('Est-ce que je vais dans la bonne direction ?')}),bt('Annuler','b',()=>{aval=null;seaVue()}));return}
   if(aval==='reponse'){a.append(el('p','','Tu peux encore demander un indice. Voir le corrigé compte la question comme non réussie.'),bt('Voir le corrigé','b p',reponse),bt('Revenir','b',()=>{aval=null;seaVue()}));return}
-  if(aval==='fin'){const n=s.q.filter(o=>o.s!=='ok'&&o.s!=='donnee').length;a.append(el('p','',(!rap&&n?`Il reste ${n} question${n>1?'s':''}. `:'')+'Les pages s’effaceront 7 jours après, le bilan reste.'),bt('Terminer','b p',termine),bt('Revenir','b',()=>{aval=null;seaVue()}));return}
+  if(aval==='fin'){const n=s.q.filter(o=>!['ok','donnee','passee'].includes(o.s)).length;a.append(el('p','',(!rap&&n?`Il reste ${n} question${n>1?'s':''}. `:'')+'Les pages s’effaceront 7 jours après, le bilan reste.'),bt('Terminer','b p',termine),bt('Revenir','b',()=>{aval=null;seaVue()}));return}
   if(rap){
     if(s.et===1)a.append(bt(s.plan||s.nref||s.src?'Voir le plan à indices':'Passer au passage 2','b p',()=>{s.et=2;encre(s);saliS(s);seaVue(true);if(!s.plan&&(s.nref||s.src))prepare(s)}));
     if(s.et===2)a.append(bt('Corriger ma feuille','b p',()=>corrige()));
     if(s.et===3)a.append(bt('Terminer','b p',()=>{aval='fin';seaVue()}));return;
   }
   a.append(bt('Corriger','b p',()=>corrige()),bt(q?.ind?`Indice ${Math.min(q.ind+1,5)}/5`:'Indice','b',indice),bt('Question','b',()=>{aval='question';seaVue();$('sea-x').focus()}));
+  if(q?.s==='cours'&&s.jour.some(o=>o.n===q.n))a.append(bt('Passer à la suite','b',passe));
   if(q?.c&&q.s!=='donnee')a.append(bt('Réponse','b',()=>{aval='reponse';seaVue()}));a.append(bt('Terminer','b',()=>{aval='fin';seaVue()}));
 }
 $('sea-p').onclick=()=>{document.body.classList.toggle('seaplie');seaVue()};
@@ -1733,7 +1741,7 @@ $('sc-ok').onclick=()=>{$('sc-t').textContent='Mise à plat…';setTimeout(async
     if(!window.jspdf)await script('lib/jspdf.umd.min.js');let d=null;for(const[u,w,h]of l){const H0=Math.round(W*h/w),o=W>H0?'l':'p';if(d)d.addPage([W,H0],o);else d=new jspdf.jsPDF({unit:'px',format:[W,H0],orientation:o,hotfixes:['px_scaling'],compress:true});d.addImage(u,'JPEG',0,0,W,H0)}
     const f=new File([d.output('blob')],'Scan du '+jour(Date.now())+'.pdf',{type:'application/pdf'});f.scan=true;cible=ici;await importe([f]);
   }catch{sc=null;$('scan').hidden=true;info('Le scan n’a pas pu être assemblé',null,null,4000)}},30)};
-addEventListener('resize',()=>{if(sc?.im)dessineSc();if(document.body.classList.contains('sea'))seaVue()});
+addEventListener('resize',()=>{if(sc?.im)dessineSc();document.body.style.setProperty('--hb',$('barre').offsetHeight+'px')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)guette()});
 
 async function pdf(partage){
