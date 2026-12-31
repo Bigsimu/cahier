@@ -9,7 +9,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">
-<script>window.VERSION_CAHIER='31 décembre, 12 h 57'</script>
+<script>window.VERSION_CAHIER='31 décembre, 13 h 35'</script>
 <style>
 @font-face{font-family:Figtree;src:url(lib/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Playwrite FR Moderne";src:url(lib/playwrite.woff2) format("woff2");font-display:swap}
@@ -116,14 +116,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #sea .rep{margin-bottom:14px}#sea .sch{background:#fff;border-radius:8px;padding:6px;margin:0 0 12px;border:1px solid var(--trait)}#sea .sch svg{width:100%;height:auto;max-height:420px;stroke:unset;fill:unset;stroke-width:unset}
 #sea details{margin-bottom:12px}#sea summary{cursor:pointer;color:var(--doux);min-height:36px;display:flex;align-items:center;font-weight:600}
 #sea .sa{flex:none;border-top:1px solid var(--trait);padding:8px 12px 10px;display:flex;flex-wrap:wrap;gap:8px}#sea .sa .b{flex:1 1 auto;padding:0 12px}#sea .sa textarea{flex:1 1 100%;height:64px}#sea .sa p{flex:1 1 100%;margin:0}
-body.sea:not(.plie) #sea{padding-top:var(--hb,0px)}body[data-rap="1"] #sea{height:190px}
+body.sea:not(.plie) #sea,body.sea.ouvre:not(.seaplie) #sea{padding-top:var(--hb,0px)}body[data-rap="1"] #sea{height:190px}
 body.sea #cours,body.sea #file{display:none}body[data-rap="1"] #o-claude{display:none}
 body.seaplie #sea .sc,body.seaplie #sea .sq{display:none}body.seaplie #sea .sa{border-top:0;padding-top:4px}body.seaplie #sea{height:auto}
 @media(min-width:900px) and (orientation:landscape){
   body.sea:not(.seaplie){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,31vw,420px);grid-template-rows:auto minmax(0,1fr)}
   body.sea:not(.seaplie) #bande{grid-column:1/-1;grid-row:1}body.sea:not(.seaplie) main{grid-column:1;grid-row:2}
   body.sea:not(.seaplie) #sea{grid-column:2;grid-row:2;height:auto;border-bottom:0;border-left:1px solid var(--trait)}
-  body.sea.ouvre:not(.seaplie) #sea{padding-top:var(--hb,0px)}
 }
 </style>
 <section id="sea" aria-label="Séance" hidden><div class="st"><b id="sea-t"></b><button id="sea-p"></button></div><div class="sq" id="sea-q"></div><div class="sc" id="sea-c"></div><div class="sa" id="sea-a"></div></section>
