@@ -9,7 +9,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="theme-color" content="#06170f">
 <meta name="description" content="Notes manuscrites au stylet, rangées par matière, utilisables sans réseau.">
-<script>window.VERSION_CAHIER='30 décembre, 11 h 36'</script>
+<script>window.VERSION_CAHIER='31 décembre, 12 h 57'</script>
 <style>
 @font-face{font-family:Figtree;src:url(lib/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Playwrite FR Moderne";src:url(lib/playwrite.woff2) format("woff2");font-display:swap}
@@ -1496,10 +1496,11 @@ async function clichesDe(l,max){                  // l'écriture nouvelle en gro
   const leg=[],V=sea()?.vus||{};if(!zone&&(suivi||l.some(o=>V[o.p.id]?.length)))leg.push('En gris : ce que tu as déjà jugé. En couleur normale : ce qui est nouveau.');for(const[p,z,e,c,t]of v0){im.push(await blob(photo(p,z,e,c,zone?null:new Set(V[p.id]||[]))));leg.push(`Image ${im.length} : ${t}.`)}
   return[im,leg.join('\n')];
 }
-function contexte(s,toutes){
+const FAITES=['ok','donnee','passee'],RAPPEL='Tu as ci-dessus l\'énoncé entier de l\'exercice : ne dis jamais que tu ne l\'as pas, et ne le renvoie pas à sa feuille. S\'il demande de rappeler une notation, une donnée de l\'énoncé ou un résultat d\'une question déjà traitée, donne-le directement et en entier : cela ne compte pas comme un indice.';
+function contexte(s,toutes){                       // l'énoncé entier part à chaque fois : une notation peut venir d'une question bien plus haut
   const q=qc(s),m=s.matiere,f=profil.faibles?.[m];
   return[REGLES_EXO,profil.regles?'Consignes de l\'étudiant :\n'+profil.regles:'',profil.ecriture?'Son écriture : '+profil.ecriture:'',profil.abrev?'Ses abréviations : '+profil.abrev:'',f||s.vigilance?'Erreurs qu\'il a déjà faites, à surveiller sans le lui annoncer : '+[f,s.vigilance].filter(Boolean).join(' '):'',
-    s.q.some(x=>x.e)?'Exercice « '+s.titre+' ». Questions et corrigé :\n'+(toutes?s.q:s.q.filter((x,i)=>Math.abs(i-s.i)<2)).map(x=>`[${x.n}] ${x.e}\nCorrigé : ${!visible()&&x.c||'non fourni, résous-la toi-même avant de juger, sans écrire ta solution'}`).join('\n\n'):'L\'énoncé n\'a pas été fourni : déduis-le de ses pages, et résous l\'exercice de ton côté avant de juger.',
+    s.q.some(x=>x.e)?'Exercice « '+s.titre+' ». Questions et corrigé :\n'+s.q.map((x,i)=>`[${x.n}] ${x.e}\n`+(toutes||Math.abs(i-s.i)<2?`Corrigé : ${!visible()&&x.c||'non fourni, résous-la toi-même avant de juger, sans écrire ta solution'}`:FAITES.includes(x.s)?'Déjà traitée.'+(!visible()&&x.c?' Résultat établi : '+x.c:''):'Pas encore traitée : n\'en révèle rien.')).join('\n\n')+(toutes?'':'\n\n'+RAPPEL):'L\'énoncé n\'a pas été fourni : déduis-le de ses pages, et résous l\'exercice de ton côté avant de juger.',
     q?`Question en cours : ${q.n}.`:'',(h=>h?'Derniers échanges :\n'+h:'')(s.fil.filter(o=>!q||o.n===q.n).slice(-6).map(o=>(o.r==='moi'?'Lui : ':'Toi : ')+o.txt).join('\n'))].filter(Boolean).join('\n\n');
 }
 const visible=()=>voie()==='partage';               // l'échange se lit dans l'appli Claude : on n'y met ni corrigé ni cours résumé
@@ -1581,7 +1582,7 @@ RECU.indice=(s,r,{n,e})=>{
 };
 async function question(x){
   const s=sea(),q=s&&qc(s);if(!s||jc||s.att||!x)return;const[im,leg]=await dernieres();
-  const ok=await appelle(s,'question',contexte(s)+`\n\n${leg}\n\nSa question : « ${x} »\nQuestion de cours ou de méthode : corrige d'abord une éventuelle fausse prémisse, puis réponds directement avec un exemple différent de l'exercice, sans l'appliquer à l'exercice. S'il demande s'il va dans la bonne direction : juge seulement les étapes déjà écrites, réponds oui ou non, puis donne un indice sur l'étape suivante. S'il demande une formule du cours : donne seulement celle-là. 120 mots au plus.`,im,{n:q?.n||'',x});
+  const ok=await appelle(s,'question',contexte(s)+`\n\n${leg}\n\nSa question : « ${x} »\nS'il demande un rappel (notation, donnée de l'énoncé, résultat déjà établi) : donne-le tel quel, sans exemple et sans le faire chercher. Question de cours ou de méthode : corrige d'abord une éventuelle fausse prémisse, puis réponds directement avec un exemple différent de l'exercice, sans l'appliquer à l'exercice. S'il demande s'il va dans la bonne direction : juge seulement les étapes déjà écrites, réponds oui ou non, puis donne un indice sur l'étape suivante. S'il demande une formule du cours : donne seulement celle-là. 120 mots au plus.`,im,{n:q?.n||'',x});
   if(!ok){saisie=x;aval='question';seaVue()}
 }
 RECU.question=(s,r,{n,x})=>{s.fil.push({t:Date.now(),r:'moi',k:'question',n,txt:x},{t:Date.now(),r:'cl',k:'question',n,txt:r.text});s.der=s.fil.length-1};
